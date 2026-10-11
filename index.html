@@ -199,6 +199,15 @@ button:disabled:active{transform:none;filter:none}
 .sliderbox .minmax{display:flex;justify-content:space-between;font-size:calc(11.5px * var(--u));color:var(--c-text-3)}
 .sliderbox .chips,.sliderbox .btnrow{margin:6px 0 2px}
 .sliderbox .btnrow{margin-top:8px}
+/* 橫向滾輪（PROJECT_PLAN §4.13）：pan-y 讓直向捲動仍交給左欄 */
+.dwheel{position:relative;height:calc(72px * var(--u));margin-top:4px;border:1px solid var(--c-bd-ctl);border-radius:10px;background:var(--c-surface);
+  touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;outline:none}
+.dwheel:focus-visible{box-shadow:0 0 0 3px var(--c-primary-soft-bd)}
+.dwheel.drag{cursor:grabbing}
+.dwheel canvas{display:block;width:100%;height:100%;border-radius:10px}
+.dw-btn{position:absolute;top:0;bottom:0;width:30px;color:var(--c-text-3);font-size:14px;display:flex;align-items:center;justify-content:center;touch-action:none}
+.dw-btn:hover{color:var(--c-primary)}
+.dw-btn.l{left:0}.dw-btn.r{right:0}
 /* 滑桿：軌 7、把手 24、感應高 44。thumb 的 margin-top ＝ (7 − 24) ÷ 2，三處要一起改 */
 input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:transparent}
 input[type="range"]::-webkit-slider-runnable-track{height:7px;border-radius:4px;background:linear-gradient(to right,var(--c-primary) var(--fill,50%),var(--c-slider-bg) var(--fill,50%))}
@@ -284,9 +293,10 @@ label.check .lt{flex:1;min-width:0}
               <button class="chip" data-doy="265" aria-pressed="false">秋分</button>
               <button class="chip" data-doy="355" aria-pressed="false">冬至</button>
             </div>
-            <!-- 連續滑桿是刻意偏離 3–7 檔（PROJECT_PLAN §4.2） -->
-            <input type="range" id="seaDate" min="0" max="364" step="1" aria-label="日期">
-            <div class="minmax"><span>1 月 1 日</span><span>12 月 31 日</span></div>
+            <!-- 會循環的日期用橫向滾輪，不用滑桿（PROJECT_PLAN §4.13） -->
+            <div class="dwheel" id="seaDate" tabindex="0" role="slider" aria-label="日期"><canvas></canvas>
+              <button class="dw-btn l" tabindex="-1" aria-hidden="true"><i class="fa-solid fa-chevron-left"></i></button>
+              <button class="dw-btn r" tabindex="-1" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></button></div>
           </div>
           <div class="sliderbox">
             <div class="head"><span class="name">觀察者緯度</span><span class="val" id="seaLatVal"></span></div>
@@ -344,15 +354,16 @@ label.check .lt{flex:1;min-width:0}
         <div class="card">
           <div class="sliderbox">
             <div class="head"><span class="name">農曆日期</span><span class="val" id="moonDayVal"></span></div>
-            <!-- 膠囊會連動滑桿，照判準本該 .seg；使用者指定膠囊（PROJECT_PLAN §3.1j、§3.1k D3） -->
+            <!-- 膠囊會連動日期滾輪，照判準本該 .seg；使用者指定膠囊（PROJECT_PLAN §3.1j、§3.1k D3） -->
             <div class="chips" id="moonChips">
               <button class="chip" data-day="1" aria-pressed="false">新月</button>
               <button class="chip" data-day="8" aria-pressed="false">上弦月</button>
               <button class="chip" data-day="15" aria-pressed="false">滿月</button>
               <button class="chip" data-day="23" aria-pressed="false">下弦月</button>
             </div>
-            <input type="range" id="moonDay" min="1" max="30" step="1" aria-label="農曆日期">
-            <div class="minmax"><span>初一</span><span>三十</span></div>
+            <div class="dwheel" id="moonDay" tabindex="0" role="slider" aria-label="農曆日期"><canvas></canvas>
+              <button class="dw-btn l" tabindex="-1" aria-hidden="true"><i class="fa-solid fa-chevron-left"></i></button>
+              <button class="dw-btn r" tabindex="-1" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></button></div>
           </div>
         </div>
         <div class="card layers">
@@ -427,8 +438,9 @@ label.check .lt{flex:1;min-width:0}
               <button class="chip" data-day="15" aria-pressed="false">滿月</button>
               <button class="chip" data-day="23" aria-pressed="false">下弦月</button>
             </div>
-            <input type="range" id="tideDay" min="1" max="30" step="1" aria-label="農曆日期">
-            <div class="minmax"><span>初一</span><span>三十</span></div>
+            <div class="dwheel" id="tideDay" tabindex="0" role="slider" aria-label="農曆日期"><canvas></canvas>
+              <button class="dw-btn l" tabindex="-1" aria-hidden="true"><i class="fa-solid fa-chevron-left"></i></button>
+              <button class="dw-btn r" tabindex="-1" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></button></div>
           </div>
         </div>
         <div class="card layers">
@@ -512,6 +524,7 @@ label.check .lt{flex:1;min-width:0}
       <h4>左欄設定</h4>
       <ul>
         <li>上面的卡：調整日期和觀察者的緯度。</li>
+        <li>日期滾輪：左右拖動或甩動；按住 <i class="fa-solid fa-chevron-left"></i> <i class="fa-solid fa-chevron-right"></i> 會快速轉。12 月 31 日之後接回 1 月 1 日。</li>
         <li>下面的卡：勾「顯示…」只改畫面，不改結果。</li>
         <li>重設全部：每個分頁都回到一開始的設定。</li>
       </ul>
@@ -538,6 +551,7 @@ label.check .lt{flex:1;min-width:0}
       <h4>左欄設定</h4>
       <ul>
         <li>上面的卡：換農曆日期，時刻不變。</li>
+        <li>日期滾輪：左右拖動或甩動；按住 <i class="fa-solid fa-chevron-left"></i> <i class="fa-solid fa-chevron-right"></i> 會快速轉。三十之後接回初一。</li>
         <li>下面的卡：勾「顯示…」只改畫面，不改結果。</li>
         <li>重設全部：每個分頁都回到一開始的設定。</li>
       </ul>
@@ -586,6 +600,7 @@ label.check .lt{flex:1;min-width:0}
       <h4>左欄設定</h4>
       <ul>
         <li>上面的卡：換農曆日期，時刻不變。</li>
+        <li>日期滾輪：左右拖動或甩動；按住 <i class="fa-solid fa-chevron-left"></i> <i class="fa-solid fa-chevron-right"></i> 會快速轉。三十之後接回初一。</li>
         <li>顯示潮汐作用：分三步看，一次看一步。</li>
         <li>下面的卡：勾「顯示…」只改畫面，不改結果。</li>
         <li>重設全部：每個分頁都回到一開始的設定。</li>
@@ -718,7 +733,8 @@ function hhmm(hour){
 }
 // 讀數用無條件捨去：播放中讀數不該比時間軸先跳到下一分鐘
 function hhmmFloor(hour){
-  const hh = Math.floor(hour), mm = Math.floor((hour - hh) * 60);
+  // 加 1e-6 分鐘：換日後 11/24 乘回 24 會是 10.99999，讀數變 10:59
+  const min = Math.floor(hour * 60 + 1e-6), hh = Math.floor(min / 60), mm = min % 60;
   return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
 }
 function mix(a, b, t){
@@ -2219,6 +2235,159 @@ const SCREENS = [
 function renderActive(){ SCREENS[state.screen].fg(); }
 function renderActiveBg(){ SCREENS[state.screen].bg(); }
 
+/* ── 橫向滾輪（PROJECT_PLAN §4.13，方案 B 捲尺刻度） ──
+   v 是連續的「日」：第 i 天佔 [i, i+1)，指針固定在正中央，所以播放時指針在格內的位置就是當天時刻。
+   拖、甩、滾輪、長按時滾輪自己當日期的來源，停下才交還時鐘；停下時只換日、保留時刻（§3.1m 第 4 項） */
+const css = getComputedStyle(document.documentElement);
+const WC = Object.fromEntries(['--c-primary', '--c-primary-dark', '--c-surface', '--c-bd', '--c-bd-ctl', '--c-text-2']
+  .map(k => [k, css.getPropertyValue(k).trim()]));
+class DateWheel{
+  constructor(el, { n, lab, getFrac, onDay }){
+    Object.assign(this, { el, n, lab, getFrac, onDay });
+    this.cv = el.querySelector('canvas'); this.ctx = this.cv.getContext('2d');
+    this.v = 0; this.W = 0; this.anim = null; this.drag = null; this.hold = null; this.wheeling = false; this.raf = 0;
+    const cv = this.cv;
+    cv.addEventListener('pointerdown', e => this.down(e));
+    cv.addEventListener('pointermove', e => this.move(e));
+    for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, e => this.up(e));
+    cv.addEventListener('wheel', e => this.onWheel(e), { passive:false });
+    el.querySelectorAll('.dw-btn').forEach(b => {
+      const dir = b.classList.contains('l') ? -1 : 1;
+      b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); this.startHold(dir); });
+      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => this.stopHold());
+    });
+    el.addEventListener('keydown', e => {
+      const dir = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+      if (!dir) return;
+      e.preventDefault();
+      if (!e.repeat) this.startHold(dir);
+    });
+    el.addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') this.stopHold(); });
+    el.addEventListener('blur', () => this.stopHold());
+    new ResizeObserver(() => this.resize()).observe(el);
+  }
+  // 一年 365 格要能一眼看到約一個月；30 格的農曆每格放寬
+  get px(){ return (this.n > 100 ? 9 : 24) * U; }
+  get busy(){ return !!(this.drag || this.anim || this.hold || this.wheeling); }
+  set(T){ if (this.busy) return; this.v = T; this.render(); }
+  resize(){
+    const r = this.cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (!r.width) return;
+    this.W = r.width; this.H = r.height;
+    this.cv.width = Math.round(r.width * dpr); this.cv.height = Math.round(r.height * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0); this.render();
+  }
+  kick(){
+    if (this.raf) return;
+    let last = performance.now();
+    const tick = ts => {
+      const dt = Math.min(0.05, (ts - last) / 1000); last = ts;
+      this.advance(dt);
+      this.onDay(wrap(Math.floor(this.v), this.n));
+      this.render();
+      this.raf = this.busy ? requestAnimationFrame(tick) : 0;
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  advance(dt){
+    if (this.hold){
+      const h = this.hold; h.t += dt;
+      // 長按 0.4 秒後連續捲動，越按越快
+      if (h.t > 0.4){
+        this.anim = null;
+        const s = h.t - 0.4, sp = this.n > 100 ? Math.min(60, 6 + s * 30) : Math.min(10, 3 + s * 6);
+        this.v += h.dir * sp * dt;
+      }
+    }
+    if (this.anim){
+      const a = this.anim; a.t += dt;
+      const p = Math.min(1, a.t / a.dur);
+      this.v = a.from + (a.to - a.from) * (1 - (1 - p) ** 3);
+      if (p >= 1) this.anim = null;
+    }
+  }
+  // 吸到第 cell 天、當下的時刻
+  snapTo(cell){
+    const to = cell + this.getFrac(), dist = Math.abs(to - this.v);
+    this.anim = { from:this.v, to, t:0, dur:Math.min(1.1, 0.22 + Math.sqrt(dist) * 0.12) };
+    this.kick();
+  }
+  // 膠囊：往最近的方向轉過去
+  goto(day){
+    const f = Math.floor(this.v), n = this.n;
+    this.snapTo(f + wrap(day - f + n / 2, n) - n / 2);
+  }
+  startHold(dir){ this.hold = { dir, t:0 }; this.snapTo(Math.floor(this.v) + dir); }
+  stopHold(){
+    if (!this.hold) return;
+    const cont = this.hold.t > 0.4; this.hold = null;
+    if (cont) this.snapTo(Math.floor(this.v)); else this.kick();
+  }
+  down(e){
+    this.cv.setPointerCapture(e.pointerId); this.anim = null; this.el.classList.add('drag');
+    const now = performance.now();
+    this.drag = { x:e.clientX, x0:e.clientX, t0:now, samples:[[now, e.clientX]] };
+    this.kick();
+  }
+  move(e){
+    const d = this.drag; if (!d) return;
+    this.v -= (e.clientX - d.x) / this.px; d.x = e.clientX;
+    const now = performance.now(); d.samples.push([now, e.clientX]);
+    while (d.samples.length > 2 && now - d.samples[0][0] > 90) d.samples.shift();
+  }
+  up(e){
+    const d = this.drag; if (!d) return;
+    this.drag = null; this.el.classList.remove('drag');
+    // 幾乎沒移動＝點一下：跳到點的那一天
+    if (Math.abs(e.clientX - d.x0) < 5 && performance.now() - d.t0 < 350){
+      const r = this.cv.getBoundingClientRect();
+      this.snapTo(Math.floor(this.v + (e.clientX - r.left - this.W / 2) / this.px)); return;
+    }
+    // dt 設下限：事件擠在同一幀時速度會爆表
+    const [t0, x0] = d.samples[0], dt = Math.max(0.03, (performance.now() - t0) / 1000);
+    const vel = -(e.clientX - x0) / this.px / dt;
+    const toss = Math.max(-this.n / 2, Math.min(this.n / 2, vel * 0.3));
+    this.snapTo(Math.floor(this.v + toss));
+  }
+  onWheel(e){
+    e.preventDefault(); this.anim = null;
+    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    this.v += delta * (e.deltaMode === 1 ? 16 : 1) / this.px * 0.5;
+    // 滾輪停 140ms 才吸附
+    this.wheeling = true; this.kick(); clearTimeout(this.wheelT);
+    this.wheelT = setTimeout(() => { this.wheeling = false; this.snapTo(Math.floor(this.v)); }, 140);
+  }
+  render(){
+    const { ctx, W, H, v } = this; if (!W) return;
+    const cx = W / 2, p = this.px, base = H - 8 * U, half = Math.ceil(cx / p) + 2, f = Math.floor(v);
+    ctx.clearRect(0, 0, W, H);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    for (let i = f - half; i <= f + half; i++){
+      const x = cx + (i + 0.5 - v) * p, L = this.lab(i);
+      ctx.strokeStyle = L.major ? WC['--c-text-2'] : WC['--c-bd-ctl']; ctx.lineWidth = L.major ? 1.5 : 1;
+      ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x, base - (L.major ? 22 : L.mid ? 13 : 7) * U); ctx.stroke();
+      // 刻度字落在指針上就略過：指針會穿過字，日期已寫在指針上方
+      if (L.tick && Math.abs(x - cx) > 16 * U){ ctx.font = `700 ${11.5 * U}px ${FONT_STACK}`; ctx.fillStyle = WC['--c-text-2']; ctx.fillText(L.tick, x, base - 27 * U); }
+    }
+    ctx.strokeStyle = WC['--c-bd']; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, base + 0.5); ctx.lineTo(W, base + 0.5); ctx.stroke();
+    // 兩端淡出，暗示沒有頭尾
+    const g = ctx.createLinearGradient(0, 0, W, 0), s = WC['--c-surface'];
+    g.addColorStop(0, s); g.addColorStop(0.14, 'rgba(255,255,255,0)'); g.addColorStop(0.86, 'rgba(255,255,255,0)'); g.addColorStop(1, s);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const full = this.lab(f).full;
+    ctx.font = `700 ${14 * U}px ${FONT_STACK}`;
+    const tw = ctx.measureText(full).width + 16 * U;
+    ctx.fillStyle = s; ctx.fillRect(cx - tw / 2, 0, tw, 22 * U);
+    ctx.fillStyle = WC['--c-primary-dark']; ctx.fillText(full, cx, 16 * U);
+    ctx.strokeStyle = WC['--c-primary']; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(cx, 26 * U); ctx.lineTo(cx, base + 3); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - 6 * U, 22 * U); ctx.lineTo(cx + 6 * U, 22 * U); ctx.lineTo(cx, 29 * U); ctx.closePath();
+    ctx.fillStyle = WC['--c-primary']; ctx.fill();
+    this.el.setAttribute('aria-valuetext', full);
+  }
+}
+
 /* ── 抽屜：依目前分頁換速度檔位、時間軸範圍與讀數 ── */
 const $ = id => document.getElementById(id);
 const elTimeline = $('timeline'), elRdDate = $('rdDate'), elRdTime = $('rdTime');
@@ -2265,20 +2434,21 @@ function syncClock(){
     if (elRdDate.textContent !== d) elRdDate.textContent = d;
     if (elRdTime.textContent !== t) elRdTime.textContent = t;
     if (lastDay[i] !== day){ lastDay[i] = day; syncDayControls(i); }
+    // 指針在格內的位置就是時刻，所以每幀都要跟
+    if (WHEELS[i]) WHEELS[i].set(T);
   } else elTimeline.value = T;
   refreshFill(elTimeline);
 }
-// 日期滑桿、膠囊跟著時鐘走：膠囊在當天剛好是那個節氣／月相時亮起（§3.1j 補充確認）
+// 日期滾輪、膠囊跟著時鐘走：膠囊在當天剛好是那個節氣／月相時亮起（§3.1j 補充確認）
 function syncDayControls(i){
   const pg = state.pages[i], day = Math.floor(pg.T);
   const press = (sel, attr, v) => { for (const c of document.querySelectorAll(sel)) c.setAttribute('aria-pressed', String(+c.dataset[attr] === v)); };
+  WHEELS[i].set(pg.T);
   if (i === 0){
-    setRange($('seaDate'), day);
     const { m, d } = monthDay(day); $('seaDateVal').textContent = `${m} 月 ${d} 日`;
     press('#seaChips .chip', 'doy', day);
   } else if (i === 1 || i === 3){
     const pre = i === 1 ? 'moon' : 'tide';
-    setRange($(pre + 'Day'), day + 1);
     $(pre + 'DayVal').textContent = lunarName(day + 1);
     press('#' + pre + 'Chips .chip', 'day', day + 1);
   }
@@ -2346,12 +2516,24 @@ function setDay(i, day){
   pg.T = day + (pg.T - Math.floor(pg.T));
   lastDay[i] = null; syncClock(); syncDayControls(i); renderActive();
 }
-$('seaDate').addEventListener('input', e => setDay(0, +e.target.value));
-$('seaChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) setDay(0, +c.dataset.doy); });
-$('moonDay').addEventListener('input', e => setDay(1, +e.target.value - 1));
-$('moonChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) setDay(1, +c.dataset.day - 1); });
-$('tideDay').addEventListener('input', e => setDay(3, +e.target.value - 1));
-$('tideChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) setDay(3, +c.dataset.day - 1); });
+function makeWheel(i, id, n, lab){
+  return new DateWheel($(id), { n, lab,
+    getFrac:() => { const T = state.pages[i].T; return T - Math.floor(T); },
+    onDay:day => { if (Math.floor(state.pages[i].T) !== day) setDay(i, day); } });
+}
+const lunarLab = i => { const k = wrap(i, LUNAR_DAYS) + 1;
+  return { major:k === 1, mid:k % 5 === 0, tick:k === 1 || k % 5 === 0 ? lunarName(k) : '', full:lunarName(k) }; };
+const WHEELS = [
+  makeWheel(0, 'seaDate', YEAR_DAYS, i => { const { m, d } = monthDay(wrap(i, YEAR_DAYS));
+    return { major:d === 1, mid:d % 5 === 0, tick:d === 1 ? m + '月' : '', full:`${m} 月 ${d} 日` }; }),
+  makeWheel(1, 'moonDay', LUNAR_DAYS, lunarLab),
+  null,
+  makeWheel(3, 'tideDay', LUNAR_DAYS, lunarLab),
+];
+// 膠囊讓滾輪轉過去，日期由滾輪一天一天送出（畫面跟著轉，不是瞬間跳過去）
+$('seaChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) WHEELS[0].goto(+c.dataset.doy); });
+$('moonChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) WHEELS[1].goto(+c.dataset.day - 1); });
+$('tideChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) WHEELS[3].goto(+c.dataset.day - 1); });
 $('seaLat').addEventListener('input', e => { state.pages[0].lat = +e.target.value; onParamChange(false); });
 $('seaLatBtns').addEventListener('click', e => { const b = e.target.closest('.btn'); if (b){ state.pages[0].lat = +b.dataset.lat; onParamChange(false); } });
 // 放大地球：取代中央畫布（PROJECT_PLAN §3.1f 第 1 項，方案 A）
