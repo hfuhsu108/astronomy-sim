@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1E2836">
 <title>國中天文模擬</title>
 <!-- Font Awesome 6：唯一允許的外部資源（DEV_SPEC 鐵律 10） -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha384-PPIZEGYM1v8zp5Py7UjFb79S58UeqCL9pYVnVPURKEqvioPROaVAJKKLzvH2rDnI" crossorigin="anonymous" referrerpolicy="no-referrer">
 <style>
 /* ═══ 1. CSS 變數（對照 ../_shared/design/DESIGN_SPEC.md 第 2 節） ═══ */
 :root{
@@ -97,15 +97,10 @@ main{flex:1;position:relative;padding:12px 14px 0;min-height:0}
 .adv-head::-webkit-details-marker{display:none}
 .adv-head i{font-size:calc(11px * var(--u));color:var(--c-text-3);transition:transform .15s}
 .adv[open] .adv-head i{transform:rotate(180deg)}
-/* 卡 2 的進階放在最後一個空格，不另佔一整列：第 1 頁左欄在 1366×768 剛好放滿，多 44px 就出現捲軸 */
-.adv.cell{border-top:none}
-.adv.cell[open]{grid-column:1 / -1;border-top:1px solid var(--c-bd)}
 .btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--c-bd-ctl);background:var(--c-surface);
   color:var(--c-text-2);font-size:calc(13px * var(--u));font-weight:700;
   display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
 .btn.primary{background:var(--c-primary);border-color:var(--c-primary);color:#fff}
-.btnrow{display:flex;flex-wrap:wrap;gap:6px}
-.btnrow .btn{padding:0 12px}
 /* 「重設全部」固定在左欄最底，不收進進階、一直看得見 */
 .btn-resetall{flex:none;margin-top:auto}
 /* 天文畫布是深色太空背景，由 canvas 自己畫；容器照規範白底細框 */
@@ -115,6 +110,12 @@ main{flex:1;position:relative;padding:12px 14px 0;min-height:0}
 .cap{position:absolute;left:14px;top:12px;font-size:calc(12px * var(--u));font-weight:700;color:#DDE3EC;pointer-events:none}
 .cap.right{left:auto;right:14px;text-align:right}
 .stage .btn.onstage{position:absolute;top:10px}
+/* 放大地球的轉檯列：貼舞台底部置中（PROJECT_PLAN §3.1r 第 1 項） */
+.rotbar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;width:max-content;max-width:calc(100% - 20px)}
+.rotbar[hidden]{display:none}
+.rotbar .btn{width:44px;padding:0;flex:none}
+.rotbar .seg{width:auto}
+.rotbar .seg button{flex:none;padding:0 14px}
 /* 拖曳握把（DESIGN_SPEC 第 4 節）：搬自模板，本模擬只有上下拖 */
 .draghint{position:absolute;transform:translate(-50%,0);color:var(--c-primary);
   font-size:calc(15px * var(--u));pointer-events:auto;touch-action:none;cursor:ns-resize;
@@ -122,16 +123,24 @@ main{flex:1;position:relative;padding:12px 14px 0;min-height:0}
   background:var(--c-surface);border:1.5px solid var(--c-primary-soft-bd);
   border-radius:999px;padding:1px calc(7px * var(--u));
   box-shadow:0 1px 3px rgba(28,36,51,.18)}
-/* 潮汐三步的說明卡：疊在畫布上方 */
-.stepcard{position:absolute;left:10px;right:10px;top:36px;background:var(--c-surface);border:1px solid var(--c-bd);border-radius:10px;
-  padding:8px 12px;display:flex;flex-direction:column;gap:3px;pointer-events:none}
-.stepcard .t{font-size:calc(13px * var(--u));font-weight:700;color:var(--c-text)}
-.stepcard .b{font-size:calc(12px * var(--u));color:var(--c-text-2);line-height:1.5}
 /* 右欄放天空與圖表。min-height:0 不可省：grid item 又是 flex container，預設會依內容撐出 main（DESIGN_SPEC 第 1 節） */
 .rightcol{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
 .rcard{flex:1;min-height:0;min-width:0;background:var(--c-surface);border:1px solid var(--c-bd);border-radius:10px;
   padding:10px 12px;display:flex;flex-direction:column;gap:6px}
-.rcard.band{flex:0 0 140px}
+/* 資訊卡：外框與三層字樣逐字照 dissolution-sim/index.html:199-205（.card／.lbl／.val／.sub），
+   class 名改成 icard：本模擬的 .card 是左欄卡。右側的 .tag 是使用者指定（PROJECT_PLAN §3.1o 第 2–4 項、§4.14） */
+.icard{flex:none;min-width:0;background:var(--c-surface);border:1px solid var(--c-bd);border-radius:10px;padding:10px 12px;
+  display:flex;flex-direction:column;gap:1px}
+.icard.chart{flex:0 0 var(--h);gap:6px}
+.icard .lbl{font-size:calc(12px * var(--u));font-weight:700;color:var(--c-text-3)}
+.icard .val{font-size:calc(20px * var(--u));font-weight:700;font-variant-numeric:tabular-nums}
+.icard .sub{font-size:calc(13px * var(--u));color:var(--c-text-2)}
+.icard .ihead,.icard .irow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-width:0}
+.icard .tag{font-size:calc(13px * var(--u));font-weight:700;color:var(--c-text);white-space:nowrap}
+.icard .tag.big{font-size:calc(17px * var(--u))}
+.icard .off{color:var(--c-text-3)}
+/* 潮汐的對應標示：和畫布上的藍圈同色（PROJECT_PLAN §3.1q A） */
+.icard.hl{border-color:var(--c-primary);box-shadow:0 0 0 2px var(--c-primary-soft-bd)}
 .rtitle{font-size:calc(12px * var(--u));font-weight:700;color:var(--c-text-2);flex:none}
 .rbox{flex:1;min-height:0;position:relative}
 .rbox canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -150,6 +159,12 @@ main{flex:1;position:relative;padding:12px 14px 0;min-height:0}
 .dr-tl input[type="range"]{margin:-8px 0 -8px}
 .tl-ticks{position:relative;height:16px;font-size:calc(11.5px * var(--u));color:var(--c-text-3)}
 .tl-ticks span{position:absolute;top:0;white-space:nowrap}
+/* 時刻標記：位置照滑桿把手中心的行程（兩端各縮 12px＝把手半徑），z-index 蓋過滑桿往上伸的透明感應區 */
+.tl-marks{position:relative;height:14px;z-index:1}
+.tl-mark{position:absolute;top:-6px;width:20px;height:20px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;
+  font-size:15px;color:var(--c-text-2)}
+.tl-mark::after{content:'';position:absolute;inset:-8px -4px}
+.tl-mark:hover{filter:brightness(1.2)}
 .playbtns{display:flex;gap:8px;flex:none}
 /* 圓鈕是 44px 固定框，圖示字級固定、不乘 --u */
 .round-btn{width:44px;height:44px;border-radius:50%;background:var(--c-bg);border:1px solid var(--c-bd-ctl);color:var(--c-text-2);display:flex;align-items:center;justify-content:center;font-size:15px}
@@ -163,10 +178,8 @@ button:disabled:active{transform:none;filter:none}
 .speed .seg{width:auto;flex:none}
 .speed .seg button{flex:1 0 auto;min-width:56px;padding:0 14px}
 .speed .name{font-size:calc(13px * var(--u));color:var(--c-text-2);font-weight:700;flex:none}
-/* 讀數是學生跟著時間看的主角，字級照稿 24 */
-.readout{margin-left:auto;flex:none;font-size:calc(24px * var(--u));font-weight:700;color:var(--c-text);
-  display:flex;align-items:baseline;gap:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.mobile-tabs{display:none;gap:8px;flex:none}
+/* 原本靠讀數的 margin-left:auto 推到右邊；讀數拿掉後自己推（PROJECT_PLAN §3.1o 第 6 項） */
+.mobile-tabs{display:none;gap:8px;flex:none;margin-left:auto}
 
 .bottomnav{height:56px;flex:none;display:flex;align-items:center;padding:0 18px;background:var(--c-nav);gap:10px}
 .navtab{white-space:nowrap;flex:none;height:38px;padding:0 18px;border-radius:8px;color:var(--c-nav-idle);font-size:calc(13.5px * var(--u));display:flex;align-items:center}
@@ -180,6 +193,8 @@ button:disabled:active{transform:none;filter:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{white-space:nowrap;height:40px;padding:0 14px;border-radius:20px;background:var(--c-surface);border:1px solid var(--c-bd-ctl);color:var(--c-text-2);font-size:calc(13px * var(--u));font-weight:700;display:flex;align-items:center}
 .chip[aria-pressed="true"]{background:var(--c-primary);border-color:var(--c-primary);color:#fff;font-weight:700}
+/* 緯度四顆膠囊（赤道／北回歸線／北極圈／北極點）照 14px 內距合計 290px，左欄只有 280px，會掉一顆到第二列（PROJECT_PLAN §4.15） */
+#seaLatChips .chip{padding:0 11px}
 
 /* 分段切換器：容器總高 1+3+36+3+1 ＝ 44。兩態字重都是 700，字重一變相鄰區段會左右跳 */
 .seg{display:flex;width:100%;flex:none;background:var(--c-bg);border:1px solid var(--c-bd-ctl);border-radius:10px;padding:3px}
@@ -189,18 +204,14 @@ button:disabled:active{transform:none;filter:none}
 .seg button[aria-pressed="true"]{background:var(--c-surface);color:var(--c-text);box-shadow:0 1px 3px rgba(28,36,51,.16)}
 .seg button::after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   width:100%;height:44px;min-width:44px}
-/* 潮汐三步縮排放在「顯示潮汐作用」底下（PROJECT_PLAN §4.10） */
-.seg.sub{width:auto;margin:0 0 6px 30px}
-.seg.sub button{padding:0 4px}
 
 .sliderbox .head{display:flex;justify-content:space-between;gap:8px;font-size:calc(13px * var(--u));margin-bottom:2px}
 .sliderbox .head .name{color:var(--c-text-2);font-weight:700}
 .sliderbox .head .val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sliderbox .minmax{display:flex;justify-content:space-between;font-size:calc(11.5px * var(--u));color:var(--c-text-3)}
-.sliderbox .chips,.sliderbox .btnrow{margin:6px 0 2px}
-.sliderbox .btnrow{margin-top:8px}
+.sliderbox .chips{margin:6px 0 2px}
 /* 橫向滾輪（PROJECT_PLAN §4.13）：pan-y 讓直向捲動仍交給左欄 */
-.dwheel{position:relative;height:calc(72px * var(--u));margin-top:4px;border:1px solid var(--c-bd-ctl);border-radius:10px;background:var(--c-surface);
+.dwheel{position:relative;height:calc(44px * var(--u));margin-top:4px;border:1px solid var(--c-bd-ctl);border-radius:10px;background:var(--c-surface);
   touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;outline:none}
 .dwheel:focus-visible{box-shadow:0 0 0 3px var(--c-primary-soft-bd)}
 .dwheel.drag{cursor:grabbing}
@@ -223,11 +234,10 @@ label.check input:checked+.box{background:var(--c-primary);border-color:var(--c-
 label.check .box i{visibility:hidden}
 label.check input:checked+.box i{visibility:visible}
 label.check .lt{flex:1;min-width:0}
-/* 圖層開關旁的線段樣本，顏色與畫面上的線一致（PROJECT_PLAN §3.1k C10）。畫在深色畫布上的線，樣本也墊深底，否則淡色線在白卡上看不見 */
-/* 樣本收窄到 16／18：兩欄配置下每格只有約 147px，22 寬的樣本會把六個字的標籤擠成最後一字單獨換行 */
-.smp{flex:none;width:16px;height:12px;display:flex;align-items:center}
-.smp i{display:block;width:100%;height:0}
-.smp.dark{width:18px;padding:0 2px;background:var(--c-space);border-radius:3px}
+/* 不適用時灰掉（潮汐頁未加入太陽，PROJECT_PLAN §3.1p 第 3 項）。配色照本檔按鈕的 :disabled，模板沒有勾選框的版本 */
+label.check:has(input:disabled){color:var(--c-disabled);cursor:default}
+label.check:has(input:disabled):active{transform:none;filter:none}
+label.check input:disabled+.box{background:var(--c-bg);border-color:var(--c-bd)}
 
 /* 說明彈窗 */
 .modal{position:fixed;inset:0;background:rgba(28,36,51,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
@@ -254,9 +264,11 @@ label.check .lt{flex:1;min-width:0}
   .s3col{grid-template-columns:1fr;grid-template-rows:minmax(0,1.5fr) minmax(0,1fr)}
   .s2col{grid-template-columns:1fr}
   .panel{display:none}
-  .rightcol{flex-direction:row}
-  .rcard{flex:3}
-  .rcard.band{flex:2}
+  /* 直向：天空或曲線佔左邊整欄，資訊卡疊在右邊 */
+  .rightcol{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-template-rows:auto auto minmax(0,1fr)}
+  .rightcol > .rcard{grid-column:1;grid-row:1 / -1}
+  .rightcol > .icard{grid-column:2}
+  .icard.chart{height:var(--h)}
   .mobile-tabs{display:flex}
   body.show-settings .screen.active .panel{display:flex;position:absolute;left:0;right:0;bottom:0;max-height:62%;z-index:5;
     background:var(--c-bg);border-radius:12px 12px 0 0;padding:12px;box-shadow:0 8px 28px rgba(28,36,51,.25)}
@@ -285,7 +297,11 @@ label.check .lt{flex:1;min-width:0}
       <section class="panel">
         <div class="card">
           <div class="sliderbox">
-            <div class="head"><span class="name">日期</span><span class="val" id="seaDateVal"></span></div>
+            <div class="head"><span class="name">日期</span></div>
+            <!-- 會循環的日期用橫向滾輪，不用滑桿（PROJECT_PLAN §4.13）；一律先滾輪、再膠囊（§3.1p 第 1 項） -->
+            <div class="dwheel" id="seaDate" tabindex="0" role="slider" aria-label="日期"><canvas></canvas>
+              <button class="dw-btn l" tabindex="-1" aria-hidden="true"><i class="fa-solid fa-chevron-left"></i></button>
+              <button class="dw-btn r" tabindex="-1" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></button></div>
             <!-- 四季是膠囊、日期剛好是節氣時亮起（PROJECT_PLAN §3.1k C3） -->
             <div class="chips" id="seaChips">
               <button class="chip" data-doy="79" aria-pressed="false">春分</button>
@@ -293,57 +309,70 @@ label.check .lt{flex:1;min-width:0}
               <button class="chip" data-doy="265" aria-pressed="false">秋分</button>
               <button class="chip" data-doy="355" aria-pressed="false">冬至</button>
             </div>
-            <!-- 會循環的日期用橫向滾輪，不用滑桿（PROJECT_PLAN §4.13） -->
-            <div class="dwheel" id="seaDate" tabindex="0" role="slider" aria-label="日期"><canvas></canvas>
-              <button class="dw-btn l" tabindex="-1" aria-hidden="true"><i class="fa-solid fa-chevron-left"></i></button>
-              <button class="dw-btn r" tabindex="-1" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></button></div>
           </div>
           <div class="sliderbox">
             <div class="head"><span class="name">觀察者緯度</span><span class="val" id="seaLatVal"></span></div>
+            <!-- 緯度快速鈕用膠囊，緯度剛好相等時亮起（PROJECT_PLAN §3.1n 第 4 項） -->
+            <div class="chips" id="seaLatChips">
+              <button class="chip" data-lat="0" aria-pressed="false">赤道</button>
+              <button class="chip" data-lat="23.5" aria-pressed="false">北回歸線</button>
+              <button class="chip" data-lat="66.5" aria-pressed="false">北極圈</button>
+              <button class="chip" data-lat="90" aria-pressed="false">北極點</button>
+            </div>
+            <!-- 緯度滑桿拉回一般操作（PROJECT_PLAN §3.1r 第 2 項，推翻 §3.1o 第 8 項） -->
             <input type="range" id="seaLat" min="-90" max="90" step="0.5" aria-label="觀察者緯度">
             <div class="minmax"><span>南緯 90°</span><span>北緯 90°</span></div>
-            <!-- 緯度快速鈕是一般按鈕（PROJECT_PLAN §3.1f 第 4 項；要不要改膠囊見 §4b） -->
-            <div class="btnrow" id="seaLatBtns">
-              <button class="btn" data-lat="0">赤道</button>
-              <button class="btn" data-lat="23.5">北回歸線（澎湖）</button>
-              <button class="btn" data-lat="66.5">北極圈</button>
-            </div>
           </div>
-        </div>
-        <div class="card layers">
-          <label class="check"><input type="checkbox" data-p="0" data-k="noon"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示正午太陽仰角</span><span class="smp"><i style="border-top:2px solid #D2700F"></i></span></label>
-          <label class="check"><input type="checkbox" data-p="0" data-k="ref"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示四季參考軌跡</span><span class="smp"><i style="border-top:2px solid rgba(30,87,176,.45)"></i></span></label>
-          <label class="check"><input type="checkbox" data-p="0" data-k="subsolar"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示陽光直射的緯度</span><span class="smp dark"><i style="border-top:2.5px dashed #F6C445"></i></span></label>
-          <label class="check"><input type="checkbox" data-p="0" data-k="beam"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示陽光照射的面積</span><span class="smp dark"><i style="border-top:4px solid #F2B33D"></i></span></label>
-          <label class="check"><input type="checkbox" data-p="0" data-k="result"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示觀察結果</span></label>
-          <!-- 北極星不是本頁主要學習目標，收進進階、預設收合（PROJECT_PLAN §4.12） -->
-          <details class="adv cell">
+          <!-- 北極星收在卡 1 底部的「進階」，照模板佔整列（PROJECT_PLAN §3.1o 第 8 項、§4.12） -->
+          <details class="adv">
             <summary class="adv-head">進階<i class="fa-solid fa-chevron-down"></i></summary>
             <div class="adv-body">
-              <label class="check"><input type="checkbox" data-p="0" data-k="polar"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示北極星與夾角</span><span class="smp"><i style="border-top:2px solid #6A4BB0"></i></span></label>
+              <label class="check"><input type="checkbox" data-p="0" data-k="polar"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示北極星與夾角</span></label>
             </div>
           </details>
+        </div>
+        <div class="card layers">
+          <label class="check"><input type="checkbox" data-p="0" data-k="noon"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示正午太陽仰角</span></label>
+          <label class="check"><input type="checkbox" data-p="0" data-k="ref"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示四季參考軌跡</span></label>
+          <label class="check" data-zoomonly><input type="checkbox" data-p="0" data-k="subsolar"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示陽光直射的緯度</span></label>
+          <label class="check" data-zoomonly><input type="checkbox" data-p="0" data-k="beam"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示陽光照射的面積</span></label>
+          <label class="check"><input type="checkbox" data-p="0" data-k="result"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示答案</span></label>
         </div>
         <button class="btn btn-resetall"><i class="fa-solid fa-arrow-rotate-left"></i>重設全部</button>
       </section>
       <div class="stage" id="seaStage">
         <canvas id="seaBg"></canvas>
         <canvas id="seaFg"></canvas>
-        <div class="cap" id="seaCapOrbit">從公轉軌道斜上方看・逆時針公轉</div>
-        <div class="cap right" id="seaCapZoom" hidden>受光情形・太陽光從左方來</div>
+        <div class="cap" id="seaCapOrbit">公轉總覽</div>
+        <div class="cap right" id="seaCapZoom" hidden>地球受光（放大）</div>
         <button class="btn onstage" id="btnZoomIn" style="right:10px"><i class="fa-solid fa-magnifying-glass-plus"></i>放大地球</button>
-        <button class="btn onstage" id="btnZoomOut" style="left:10px" hidden><i class="fa-solid fa-arrow-left"></i>回到公轉軌道</button>
+        <button class="btn onstage" id="btnZoomOut" style="left:10px" hidden><i class="fa-solid fa-arrow-left"></i>公轉總覽</button>
+        <!-- 放大地球的轉檯：繞著地球轉著看，地軸方向不變（PROJECT_PLAN §3.1r 第 1 項）。
+             太陽左右是互斥的兩個視角，手動轉開後兩顆都不亮，照判準用 .seg -->
+        <div class="rotbar" id="seaRot" hidden>
+          <button class="btn" id="btnRotL" aria-label="繞著地球順時針移動視角（從北極上空看）"><i class="fa-solid fa-rotate-left"></i></button>
+          <div class="seg" id="seaSunSide" role="group" aria-label="太陽在哪一側">
+            <button data-side="-1" aria-pressed="false">太陽在左</button>
+            <button data-side="1" aria-pressed="false">太陽在右</button>
+          </div>
+          <button class="btn" id="btnRotR" aria-label="繞著地球逆時針移動視角（從北極上空看）"><i class="fa-solid fa-rotate-right"></i></button>
+        </div>
       </div>
       <section class="rightcol">
         <div class="rcard">
           <div class="rtitle" id="seaSkyTitle"></div>
           <div class="rbox"><canvas id="seaSky"></canvas>
-            <div class="hidemsg" data-hide="0" style="bottom:30%"><i class="fa-solid fa-eye-slash"></i>觀察結果已隱藏</div></div>
+            <div class="hidemsg" data-hide="0" style="bottom:30%"><i class="fa-solid fa-eye-slash"></i>答案已隱藏</div></div>
         </div>
-        <div class="rcard band" style="flex-basis:118px">
-          <div class="rtitle">今天的白晝與黑夜</div>
+        <!-- 右欄底下兩張資訊卡，樣式照 dissolution-sim 的數據卡（PROJECT_PLAN §3.1o 第 2 項） -->
+        <div class="icard chart" style="--h:118px">
+          <div class="ihead"><span class="lbl">晝夜長短</span><span class="tag" id="seaDayTag"></span></div>
           <div class="rbox"><canvas id="seaBar"></canvas>
-            <div class="hidemsg" data-hide="0" style="bottom:24px;font-size:calc(13px * var(--u));flex-direction:row"><i class="fa-solid fa-eye-slash"></i>觀察結果已隱藏</div></div>
+            <div class="hidemsg" data-hide="0" style="bottom:24px;font-size:calc(13px * var(--u));flex-direction:row"><i class="fa-solid fa-eye-slash"></i>答案已隱藏</div></div>
+        </div>
+        <div class="icard">
+          <div class="lbl">日期與時刻</div>
+          <div class="val" id="seaNow"></div>
         </div>
       </section>
     </div>
@@ -353,25 +382,24 @@ label.check .lt{flex:1;min-width:0}
       <section class="panel">
         <div class="card">
           <div class="sliderbox">
-            <div class="head"><span class="name">農曆日期</span><span class="val" id="moonDayVal"></span></div>
-            <!-- 膠囊會連動日期滾輪，照判準本該 .seg；使用者指定膠囊（PROJECT_PLAN §3.1j、§3.1k D3） -->
-            <div class="chips" id="moonChips">
-              <button class="chip" data-day="1" aria-pressed="false">新月</button>
-              <button class="chip" data-day="8" aria-pressed="false">上弦月</button>
-              <button class="chip" data-day="15" aria-pressed="false">滿月</button>
-              <button class="chip" data-day="23" aria-pressed="false">下弦月</button>
-            </div>
+            <div class="head"><span class="name">農曆日期</span></div>
+            <!-- 先滾輪、再膠囊；膠囊寫農曆日期而不是月相名稱（PROJECT_PLAN §3.1n 第 9 項）。
+                 膠囊會連動日期滾輪，照判準本該 .seg；使用者指定膠囊（§3.1j、§3.1k D3） -->
             <div class="dwheel" id="moonDay" tabindex="0" role="slider" aria-label="農曆日期"><canvas></canvas>
               <button class="dw-btn l" tabindex="-1" aria-hidden="true"><i class="fa-solid fa-chevron-left"></i></button>
               <button class="dw-btn r" tabindex="-1" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></button></div>
+            <div class="chips" id="moonChips">
+              <button class="chip" data-day="1" aria-pressed="false">初一</button>
+              <button class="chip" data-day="8" aria-pressed="false">初八</button>
+              <button class="chip" data-day="15" aria-pressed="false">十五</button>
+              <button class="chip" data-day="23" aria-pressed="false">廿三</button>
+            </div>
           </div>
         </div>
         <div class="card layers">
-          <label class="check"><input type="checkbox" data-p="1" data-k="lit"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示受光半球</span><span class="smp dark"><i style="border-top:2.5px solid #F2B33D"></i></span></label>
-          <label class="check"><input type="checkbox" data-p="1" data-k="vis"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示可見半球</span><span class="smp dark"><i style="border-top:2.5px dashed #45C1E6"></i></span></label>
-          <label class="check"><input type="checkbox" data-p="1" data-k="sight"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示視線</span><span class="smp dark"><i style="border-top:2px solid #45C1E6"></i></span></label>
+          <label class="check"><input type="checkbox" data-p="1" data-k="vis"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示可見半球</span></label>
           <label class="check"><input type="checkbox" data-p="1" data-k="name"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示月相名稱</span></label>
-          <label class="check"><input type="checkbox" data-p="1" data-k="result"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示觀察結果</span></label>
+          <label class="check"><input type="checkbox" data-p="1" data-k="result"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示答案</span></label>
         </div>
         <button class="btn btn-resetall"><i class="fa-solid fa-arrow-rotate-left"></i>重設全部</button>
       </section>
@@ -381,14 +409,18 @@ label.check .lt{flex:1;min-width:0}
       </div>
       <section class="rightcol">
         <div class="rcard">
-          <div class="rtitle">觀察者往南看的天空</div>
+          <div class="rtitle">南方天空</div>
           <div class="rbox"><canvas id="moonSky"></canvas>
-            <div class="hidemsg" data-hide="1" style="bottom:18%"><i class="fa-solid fa-eye-slash"></i>觀察結果已隱藏</div></div>
+            <div class="hidemsg" data-hide="1" style="bottom:18%"><i class="fa-solid fa-eye-slash"></i>答案已隱藏</div></div>
         </div>
-        <div class="rcard band">
-          <div class="rtitle">今天在地平線以上的時段</div>
+        <div class="icard chart" style="--h:140px">
+          <div class="ihead"><span class="lbl">日月升落</span></div>
           <div class="rbox"><canvas id="moonBand"></canvas>
-            <div class="hidemsg" data-hide="1" style="left:10%;bottom:24px;font-size:calc(13px * var(--u));flex-direction:row"><i class="fa-solid fa-eye-slash"></i>觀察結果已隱藏</div></div>
+            <div class="hidemsg" data-hide="1" style="left:10%;bottom:24px;font-size:calc(13px * var(--u));flex-direction:row"><i class="fa-solid fa-eye-slash"></i>答案已隱藏</div></div>
+        </div>
+        <div class="icard">
+          <div class="lbl">日期與時刻</div>
+          <div class="irow"><span class="val" id="moonNow"></span><span class="tag big" id="moonPhase"></span></div>
         </div>
       </section>
     </div>
@@ -397,32 +429,25 @@ label.check .lt{flex:1;min-width:0}
     <div class="screen s2col" id="screen2">
       <section class="panel">
         <div class="card">
-          <!-- 模式切過去，月球距離那組會出現或消失，所以用 .seg -->
+          <!-- 模式切過去，畫布上可拖的東西跟著換，所以用 .seg。月球距離改在畫布上左右拖（PROJECT_PLAN §3.1n 第 10 項） -->
           <div class="seg" id="eclMode" role="group" aria-label="模式">
             <button data-mode="solar" aria-pressed="true">日食</button>
             <button data-mode="lunar" aria-pressed="false">月食</button>
           </div>
-          <div class="sliderbox" id="eclDistBox">
-            <div class="head"><span class="name">月球距離</span></div>
-            <div class="chips" id="eclDist">
-              <button class="chip" data-dist="near" aria-pressed="true">近（近地點）</button>
-              <button class="chip" data-dist="far" aria-pressed="false">遠（遠地點）</button>
-            </div>
-          </div>
         </div>
         <!-- 代表性光線、本影、半影一直顯示、沒有開關（PROJECT_PLAN §3.1h 補充確認 1） -->
         <div class="card layers">
-          <label class="check"><input type="checkbox" data-p="2" data-k="incl"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示白道傾斜</span></label>
           <label class="check"><input type="checkbox" data-p="2" data-k="name"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示食的名稱</span></label>
-          <label class="check"><input type="checkbox" data-p="2" data-k="result"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示觀察結果</span></label>
+          <label class="check"><input type="checkbox" data-p="2" data-k="result"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示答案</span></label>
         </div>
         <button class="btn btn-resetall"><i class="fa-solid fa-arrow-rotate-left"></i>重設全部</button>
       </section>
       <div class="stage" id="eclStage">
         <canvas id="eclBg"></canvas>
         <canvas id="eclFg"></canvas>
-        <div class="cap">從側面看・太陽光從左方來</div>
+        <div class="cap" id="eclCap">日食影區（側視）</div>
         <div class="draghint" id="eclHint"><i class="fa-solid fa-arrows-up-down"></i></div>
+        <div class="draghint" id="eclHintMoon" hidden><i class="fa-solid fa-arrows-left-right"></i></div>
       </div>
     </div>
 
@@ -431,41 +456,52 @@ label.check .lt{flex:1;min-width:0}
       <section class="panel">
         <div class="card">
           <div class="sliderbox">
-            <div class="head"><span class="name">農曆日期</span><span class="val" id="tideDayVal"></span></div>
-            <div class="chips" id="tideChips">
-              <button class="chip" data-day="1" aria-pressed="false">新月</button>
-              <button class="chip" data-day="8" aria-pressed="false">上弦月</button>
-              <button class="chip" data-day="15" aria-pressed="false">滿月</button>
-              <button class="chip" data-day="23" aria-pressed="false">下弦月</button>
-            </div>
+            <div class="head"><span class="name">農曆日期</span></div>
+            <!-- 同月相頁：先滾輪、再膠囊（PROJECT_PLAN §3.1o 第 10 項） -->
             <div class="dwheel" id="tideDay" tabindex="0" role="slider" aria-label="農曆日期"><canvas></canvas>
               <button class="dw-btn l" tabindex="-1" aria-hidden="true"><i class="fa-solid fa-chevron-left"></i></button>
               <button class="dw-btn r" tabindex="-1" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></button></div>
+            <div class="chips" id="tideChips">
+              <button class="chip" data-day="1" aria-pressed="false">初一</button>
+              <button class="chip" data-day="8" aria-pressed="false">初八</button>
+              <button class="chip" data-day="15" aria-pressed="false">十五</button>
+              <button class="chip" data-day="23" aria-pressed="false">廿三</button>
+            </div>
+          </div>
+          <!-- 課本先講月球再加入太陽（PROJECT_PLAN §3.1p 第 3 項）。選了會讓卡 2 兩個開關變灰，照判準用 .seg -->
+          <div class="seg" id="tideSun" role="group" aria-label="太陽">
+            <button data-sun="0" aria-pressed="true">僅月球</button>
+            <button data-sun="1" aria-pressed="false">月球＋太陽</button>
           </div>
         </div>
         <div class="card layers">
-          <label class="check span2"><input type="checkbox" data-p="3" data-k="tide"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示潮汐作用（只考慮月球）</span></label>
-          <div class="seg sub span2" id="tideStep" role="group" aria-label="潮汐作用的步驟">
-            <button data-step="1" aria-pressed="true">① 月球引力</button>
-            <button data-step="2" aria-pressed="false">② 減去地心</button>
-            <button data-step="3" aria-pressed="false">③ 潮汐作用</button>
-          </div>
-          <label class="check"><input type="checkbox" data-p="3" data-k="split"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示月球、太陽各自造成的隆起</span><span class="smp dark" style="flex-direction:column;justify-content:center;gap:3px;height:16px"><i style="border-top:2px dashed #E9E4D2"></i><i style="border-top:2px dotted #F2B33D"></i></span></label>
+          <label class="check span2"><input type="checkbox" data-p="3" data-k="tide"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示引潮力</span></label>
           <label class="check"><input type="checkbox" data-p="3" data-k="name"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示大潮、小潮名稱</span></label>
-          <label class="check"><input type="checkbox" data-p="3" data-k="result"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示觀察結果</span></label>
+          <label class="check"><input type="checkbox" data-p="3" data-k="result"><span class="box"><i class="fa-solid fa-check"></i></span><span class="lt">顯示答案</span></label>
         </div>
         <button class="btn btn-resetall"><i class="fa-solid fa-arrow-rotate-left"></i>重設全部</button>
       </section>
       <div class="stage" id="tideStage">
         <canvas id="tideBg"></canvas>
         <canvas id="tideFg"></canvas>
-        <div class="stepcard" id="tideCard" hidden><div class="t" id="tideCardT"></div><div class="b" id="tideCardB"></div></div>
+        <!-- 放大地球：比照第 1 頁（PROJECT_PLAN §3.1p 第 2 項） -->
+        <button class="btn onstage" id="btnTideZoomIn" style="right:10px"><i class="fa-solid fa-magnifying-glass-plus"></i>放大地球</button>
+        <button class="btn onstage" id="btnTideZoomOut" style="left:10px" hidden><i class="fa-solid fa-arrow-left"></i>回到俯視圖</button>
       </div>
       <section class="rightcol">
         <div class="rcard">
           <div class="rtitle">觀察者所在位置的海面高度</div>
           <div class="rbox"><canvas id="tideCurve"></canvas>
-            <div class="hidemsg" data-hide="3" style="top:6%;bottom:14%"><i class="fa-solid fa-eye-slash"></i>觀察結果已隱藏</div></div>
+            <div class="hidemsg" data-hide="3" style="top:6%;bottom:14%"><i class="fa-solid fa-eye-slash"></i>答案已隱藏</div></div>
+        </div>
+        <div class="icard">
+          <div class="lbl">海面</div>
+          <div class="val" id="tideState"></div>
+          <div class="sub" id="tideNext"></div>
+        </div>
+        <div class="icard">
+          <div class="lbl">日期與時刻</div>
+          <div class="irow"><span class="val" id="tideNow"></span><span class="tag big" id="tidePhase"></span></div>
         </div>
       </section>
     </div>
@@ -488,12 +524,13 @@ label.check .lt{flex:1;min-width:0}
           <button data-i="2" aria-pressed="false">2×</button>
         </div>
       </div>
-      <div class="readout" id="readout"><span id="rdDate"></span><span id="rdTime"></span></div>
       <div class="mobile-tabs">
         <button class="chip" id="tabSettings" aria-pressed="false"><i class="fa-solid fa-sliders" style="margin-right:6px"></i>設定</button>
       </div>
     </div>
     <div class="dr-tl">
+      <!-- 重要時刻的小標記，點了跳過去（PROJECT_PLAN §3.1q E） -->
+      <div class="tl-marks" id="tlMarks"></div>
       <input type="range" id="timeline" min="0" max="24" step="any" value="0" aria-label="時刻">
       <div class="tl-ticks" id="tlTicks"></div>
     </div>
@@ -519,23 +556,25 @@ label.check .lt{flex:1;min-width:0}
         <li><i class="fa-solid fa-play"></i>／<i class="fa-solid fa-pause"></i>：開始或停下來。</li>
         <li><i class="fa-solid fa-rotate-left"></i> 重設這一輪：回到開始前，條件不變。</li>
         <li>播放速度：0.5× 8 秒走完一天，1× 4 秒，2× 2 秒。</li>
-        <li>時間軸：拖動來改變一天中的時刻。</li>
+        <li>時間軸：拖動來改變一天中的時刻；上方的小三角是重要時刻，點了直接跳過去。</li>
       </ul>
       <h4>左欄設定</h4>
       <ul>
-        <li>上面的卡：調整日期和觀察者的緯度。</li>
+        <li>上面的卡：調整日期和觀察者的緯度；要停在任意緯度，拖緯度滑桿。</li>
         <li>日期滾輪：左右拖動或甩動；按住 <i class="fa-solid fa-chevron-left"></i> <i class="fa-solid fa-chevron-right"></i> 會快速轉。12 月 31 日之後接回 1 月 1 日。</li>
         <li>下面的卡：勾「顯示…」只改畫面，不改結果。</li>
         <li>重設全部：每個分頁都回到一開始的設定。</li>
       </ul>
       <h4>主畫布</h4>
       <ul>
-        <li>點地球或「放大地球」：看地球的受光情形。</li>
+        <li>點地球或「放大地球」：看地球的受光情形。放大後的視角跟公轉總覽一樣。</li>
+        <li>放大後左右拖地球，或按 <i class="fa-solid fa-rotate-left"></i> <i class="fa-solid fa-rotate-right"></i>：繞著地球轉著看，地軸方向不變。按住會一直轉。</li>
+        <li>「太陽在左」「太陽在右」：轉到太陽正好在左邊或右邊。陽光照射的面積只在這兩個角度畫得出來。</li>
       </ul>
       <h4>簡化的地方</h4>
       <ul>
         <li>大小和距離沒有按比例。</li>
-        <li>地球的軌道是橢圓，但非常接近圓形。</li>
+        <li>地球的軌道非常接近圓形；圖中把太陽偏離中心的程度畫得比真實大，讓近日點、遠日點看得出差別。</li>
         <li>節氣之間的日子用平均分配推算。</li>
         <li>天空中的太陽畫得比較大，不考慮大氣折射。</li>
       </ul>
@@ -546,7 +585,7 @@ label.check .lt{flex:1;min-width:0}
         <li><i class="fa-solid fa-play"></i>／<i class="fa-solid fa-pause"></i>：開始或停下來。</li>
         <li><i class="fa-solid fa-rotate-left"></i> 重設這一輪：回到開始前，條件不變。</li>
         <li>播放速度：0.5× 8 秒走完一天，1× 4 秒，2× 2 秒。</li>
-        <li>時間軸：拖動來改變一天中的時刻。</li>
+        <li>時間軸：拖動來改變一天中的時刻；上方的小三角是重要時刻，點了直接跳過去。</li>
       </ul>
       <h4>左欄設定</h4>
       <ul>
@@ -554,6 +593,11 @@ label.check .lt{flex:1;min-width:0}
         <li>日期滾輪：左右拖動或甩動；按住 <i class="fa-solid fa-chevron-left"></i> <i class="fa-solid fa-chevron-right"></i> 會快速轉。三十之後接回初一。</li>
         <li>下面的卡：勾「顯示…」只改畫面，不改結果。</li>
         <li>重設全部：每個分頁都回到一開始的設定。</li>
+      </ul>
+      <h4>右欄</h4>
+      <ul>
+        <li>天空右上角是當天月亮升到最高時的月相；月亮在地平線下時不顯示。</li>
+        <li>點「日月升落」：跳到當天那個時刻。</li>
       </ul>
       <h4>簡化的地方</h4>
       <ul>
@@ -569,24 +613,23 @@ label.check .lt{flex:1;min-width:0}
         <li><i class="fa-solid fa-play"></i>／<i class="fa-solid fa-pause"></i>：開始或停下來。</li>
         <li><i class="fa-solid fa-rotate-left"></i> 重設這一輪：回到開始前，條件不變。</li>
         <li>播放速度：0.5× 比較慢，2× 比較快。</li>
-        <li>時間軸：拖動來前後看。</li>
+        <li>時間軸：拖動來前後看；上方的小三角是開始遮蔽、遮蔽最大、結束遮蔽，點了直接跳過去。</li>
       </ul>
       <h4>左欄設定</h4>
       <ul>
-        <li>上面的卡：切換日食、月食，日食時可以換月球的遠近。</li>
+        <li>上面的卡：切換日食、月食。</li>
         <li>下面的卡：勾「顯示…」只改畫面，不改結果。</li>
         <li>重設全部：每個分頁都回到一開始的設定。</li>
       </ul>
       <h4>主畫布</h4>
       <ul>
-        <li>藍框小箭頭：按住就能拖。</li>
+        <li>藍框小箭頭：按住就能拖。日食時，左右拖月球可以改變月球的遠近。</li>
         <li>點右上的小窗：放大或縮小。</li>
       </ul>
       <h4>簡化的地方</h4>
       <ul>
         <li>大小和距離沒有按比例；右上小窗裡的大小照真實比例。</li>
         <li>日食時不考慮地球自轉。</li>
-        <li>白道和黃道的夾角約 5°，圖中畫得比較大。</li>
       </ul>
     </div>
     <div class="help-page" data-screen="3" hidden>
@@ -595,21 +638,27 @@ label.check .lt{flex:1;min-width:0}
         <li><i class="fa-solid fa-play"></i>／<i class="fa-solid fa-pause"></i>：開始或停下來。</li>
         <li><i class="fa-solid fa-rotate-left"></i> 重設這一輪：回到開始前，條件不變。</li>
         <li>播放速度：0.5× 8 秒走完一天，1× 4 秒，2× 2 秒。</li>
-        <li>時間軸：拖動來改變一天中的時刻。</li>
+        <li>時間軸：拖動來改變一天中的時刻；上方的小三角是重要時刻，點了直接跳過去。</li>
       </ul>
       <h4>左欄設定</h4>
       <ul>
         <li>上面的卡：換農曆日期，時刻不變。</li>
         <li>日期滾輪：左右拖動或甩動；按住 <i class="fa-solid fa-chevron-left"></i> <i class="fa-solid fa-chevron-right"></i> 會快速轉。三十之後接回初一。</li>
-        <li>顯示潮汐作用：分三步看，一次看一步。</li>
+        <li>僅月球／月球＋太陽：先看月球造成的潮汐，再加入太陽比較大潮、小潮。</li>
         <li>下面的卡：勾「顯示…」只改畫面，不改結果。</li>
         <li>重設全部：每個分頁都回到一開始的設定。</li>
+      </ul>
+      <h4>主畫布</h4>
+      <ul>
+        <li>點地球或「放大地球」：看海水的漲落。觀察者站在岸上，旁邊的藍色柱是海水厚度。</li>
+        <li>點藍色海水柱：右邊曲線和「海面」卡一起標出同一個時刻；再點一次取消。</li>
+        <li>點右邊的潮汐曲線：跳到那個時刻。</li>
       </ul>
       <h4>簡化的地方</h4>
       <ul>
         <li>大小和距離沒有按比例，海水隆起畫得誇大。</li>
         <li>假設地球全部是海，不考慮海陸地形。</li>
-        <li>潮汐作用的三步只考慮月球；箭頭長度沒有按比例。</li>
+        <li>引潮力的箭頭只表示方向；月球、太陽兩組的長度比例照模型，但沒有按真實比例。</li>
         <li>月球、太陽都在赤道面上，所以一天兩次滿潮一樣高。</li>
         <li>不考慮時間落後：真實的大潮常在新月、滿月後 1～2 天。</li>
       </ul>
@@ -638,13 +687,13 @@ const NUM = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十
 const DAY_RATES = [0.125, 0.25, 0.5];
 const PAGES = [
   { kind:'day',  period:YEAR_DAYS,  rates:DAY_RATES,          T0:() => dayOfYear(6, 21) + 12 / 24, fmt:'date',
-    init:() => ({ lat:23.5, zoom:false, noon:false, ref:false, subsolar:false, beam:false, polar:false, result:true }) },
+    init:() => ({ lat:23.5, zoom:false, zd:0, noon:false, ref:false, subsolar:false, beam:false, polar:false, result:true }) },
   { kind:'day',  period:LUNAR_DAYS, rates:DAY_RATES,          T0:() => 7 + 18 / 24,                fmt:'lunar',
-    init:() => ({ lit:false, vis:false, sight:false, name:false, result:true }) },
+    init:() => ({ vis:false, name:false, result:true }) },
   { kind:'span', min:-3, max:3,     rates:[0.25, 0.5, 1],     T0:() => 0,                          fmt:'none',
-    init:() => ({ mode:'solar', dist:'near', fig:0, incl:false, name:false, result:true, big:false }) },
+    init:() => ({ mode:'solar', mx:546 /* ＝SOL.xm.near；state 在 SOL 宣告前就建立 */, fig:0, name:false, result:true, big:false }) },
   { kind:'day',  period:LUNAR_DAYS, rates:DAY_RATES,          T0:() => 0 + 11 / 24,                fmt:'lunar',
-    init:() => ({ tide:false, step:1, split:false, name:false, result:true }) },
+    init:() => ({ sun:false, zoom:false, tide:false, name:false, result:true, link:false }) },
 ];
 
 // 天文用色。天文色票在本模擬開發完回流 DESIGN_SPEC §3（PROJECT_PLAN §3.1k E4）
@@ -656,8 +705,9 @@ const C = {
   sunFill:'#FFD23F', corona:'#F7A531', sunInk:'#1C2433',
   // 太陽在地平線以上／白晝一律琥珀、黑夜 #8FA3D1、月亮在地平線以上 #5B6B85（PROJECT_PLAN §3.1k C7）
   day:'#F2B33D', night2:'#8FA3D1', moonUp:'#5B6B85',
-  noon:'#D2700F', polar:'#6A4BB0', sight:'#45C1E6', sea:'#93C5FD',
-  pull:'#D64545', tidal:'#0F8A8A',
+  noon:'#D2700F', polar:'#6A4BB0', seen:'#45C1E6', sea:'#93C5FD',
+  // 自轉、公轉方向的箭頭：components-spec「速度／運動方向」色
+  motion:'#D2700F',
 };
 
 /* 陸地輪廓（經度, 緯度）成對排列，搬自設計稿 SeasonsPage.dc.html 的 LAND／ICE（含南半球大陸）。
@@ -761,7 +811,7 @@ function update(dt){
 /* ── 地球正射投影（四季頁、日月食頁共用，搬自設計稿 SeasonsPage.dc.html 的 globe()） ── */
 const EPS = 23.5, SE = Math.sin(EPS * D2R), CE = Math.cos(EPS * D2R);
 const NAX = V(0, SE, CE), ZW = V(0, 0, 1);   // 地軸（向 +y 傾 23.5°）、黃道北
-const STD = [{ v:66.5, l:'北極圈' }, { v:23.5, l:'北回歸線' }, { v:0, l:'赤道' }, { v:-23.5, l:'南回歸線' }, { v:-66.5, l:'南極圈' }];
+const STD = [{ v:66.5 }, { v:23.5 }, { v:0 }, { v:-23.5 }, { v:-66.5 }];
 // 陸地每 4° 插一點，投影後邊緣才不會變成直線
 function densify(r){
   const o = [], n = r.length / 2;
@@ -828,8 +878,8 @@ function merRuns(F, cam, gx, gy, r, H){
   return out;
 }
 /* cam：畫面座標軸（X 向右、Y 向上、Z 朝觀看者）；s：太陽方向；Hobs：觀察者經線離正午的時角；phi：觀察者緯度。
-   lat：要畫哪些標準緯線（null ＝ 不畫經緯線） */
-function globeGeo(cam, s, gx, gy, r, Hobs, phi, nax, lat){
+   grid：要不要畫經緯線 */
+function globeGeo(cam, s, gx, gy, r, Hobs, phi, nax, grid){
   const F = frame(s, nax);
   const pr = p => ({ x:gx + r * dot(p, cam.X), y:gy - r * dot(p, cam.Y), z:dot(p, cam.Z) });
   const S = { x:dot(s, cam.X), y:dot(s, cam.Y), z:dot(s, cam.Z) };
@@ -840,51 +890,51 @@ function globeGeo(cam, s, gx, gy, r, Hobs, phi, nax, lat){
   for (let a = 0; a <= 270; a += 15){
     spin.push(pr(add(mul(nax, 1.22), add(mul(F.u, 0.36 * Math.cos(a * D2R)), mul(F.v, 0.36 * Math.sin(a * D2R))))));
   }
-  const e1 = spin[spin.length - 1], e0 = spin[spin.length - 2], tl = Math.hypot(e1.x - e0.x, e1.y - e0.y) || 1;
   const po = pr(sp(F, Math.cos(phi), Math.sin(phi), Hobs));
   const cTop = pr(mul(nax, 1.22));
-  const lines = [], lbls = [];
-  if (lat){
-    const zoom = lat === 'all', lw = zoom ? 0.9 : 0.6;
+  const lines = [];
+  const limbX = y => gx + Math.sqrt(Math.max(0, r * r - (y - gy) ** 2));
+  if (grid){
     for (let lo = 0; lo < 360; lo += 30)
-      merRuns(F, cam, gx, gy, r, Hobs + (lo - OBS_LON) * D2R).forEach(p => lines.push({ p, c:'#0E1A2B', w:lw, da:null, o:0.45 }));
-    (zoom ? STD : STD.filter(Lt => Math.abs(Lt.v) < 30)).forEach(Lt => {
-      const red = Math.abs(Lt.v) < 30; let best = null;
+      merRuns(F, cam, gx, gy, r, Hobs + (lo - OBS_LON) * D2R).forEach(p => lines.push({ p, c:'#0E1A2B', w:0.9, da:null, o:0.45 }));
+    STD.forEach(Lt => {
+      // 放大圖的主角是觀察者那條緯線，標準緯線只當淡淡的參考、不寫名稱（PROJECT_PLAN §3.1t 第 4 項）
       arcRuns(F, cam, gx, gy, r, Lt.v * D2R, 0, 2 * Math.PI).forEach(rn => {
-        if (!rn.front) return;
-        lines.push({ p:rn.pts, c:red ? '#E04A40' : '#DDE3EC', w:red ? (zoom ? 1.8 : 1.1) : 1.2, da:Lt.v === 0 ? null : (zoom ? [6, 4] : [3, 2]), o:0.95 });
-        rn.pts.forEach(q => { if (!best || q.x > best.x) best = q; });
+        if (rn.front) lines.push({ p:rn.pts, c:Math.abs(Lt.v) < 30 ? '#E04A40' : '#DDE3EC', w:1.2, da:Lt.v === 0 ? null : [6, 4], o:0.5 });
       });
-      if (best) lbls.push({ v:Lt.v, x:Math.min(best.x + 7, 426), y:best.y, l:Lt.l });
     });
   }
   const vk = 1.45 * r * dot(ZW, cam.Y), tilt = Math.atan2(dx, -dy), arcPts = [];
   for (let k = 0; k <= 10; k++){ const a = tilt * k / 10; arcPts.push({ x:gx + 1.2 * r * Math.sin(a), y:gy - 1.2 * r * Math.cos(a) }); }
   const tg = Math.abs(tilt / D2R);
   return {
-    F, cam, gx, gy, r, S, ang:Math.atan2(-S.y, S.x), lines, lbls,
+    F, cam, gx, gy, r, S, ang:Math.atan2(-S.y, S.x), lines,
     land:LAND_R.map(rg => clipRing(rg, F, Hobs, cam, gx, gy, r)).filter(Boolean),
     ice:ICE_R.map(rg => clipRing(rg, F, Hobs, cam, gx, gy, r)).filter(Boolean),
-    rev:[{ x:gx, y:gy - vk }, { x:gx, y:gy + vk }], revL:{ x:gx - 6, y:gy + vk + 4 }, rotL:{ x:sE.x + 8, y:sE.y + 2 },
+    rev:[{ x:gx, y:gy - vk }, { x:gx, y:gy + vk }],
     arcOn:tg > 18 && tg < 32, arcPts, arcL:{ x:gx + (1.2 * r + 18) * Math.sin(tilt / 2), y:gy - (1.2 * r + 18) * Math.cos(tilt / 2) },
     ax:[sE, nE], axF:N.z >= 0 ? [nP, nE] : [sP, sE],
     nL:{ x:gx + dx * 1.45 + dx / L * 11, y:gy + dy * 1.45 + dy / L * 11 },
-    spin, spinHead:{ p:e1, ux:(e1.x - e0.x) / tl, uy:(e1.y - e0.y) / tl, s:Math.max(4, r * 0.06) },
-    spinL:{ x:cTop.x - r * 0.42 - 8, y:cTop.y },
+    spin,
+    limbX,
     fig:{ x:po.x, y:po.y, rot:Math.atan2(po.x - gx, -(po.y - gy)), front:po.z >= -0.02 },
   };
 }
 
 /* ── 分頁 0：晝夜與四季 ── */
 const OB = { cx:240, cy:290, R:160, b:35 * D2R };   // 公轉軌道（斜上方 35° 看，圓軌道）
-const OCAM = { X:V(0, 1, 0), Y:V(-Math.sin(OB.b), 0, Math.cos(OB.b)), Z:V(Math.cos(OB.b), 0, Math.sin(OB.b)) };
-const ZB = 18 * D2R;
-const ZG = { x:232, y:285, r:145 };                  // 放大視圖的地球
-// 放大視圖的相機永遠讓太陽在左方：X 軸背對太陽
-function zoomCam(s){
-  const X = mul(s, -1), Z0 = cross(X, ZW);
-  return { X, Y:add(mul(ZW, Math.cos(ZB)), mul(Z0, -Math.sin(ZB))), Z:add(mul(Z0, Math.cos(ZB)), mul(ZW, Math.sin(ZB))) };
+/* 相機：從方位 a（弧度）、仰角 OB.b 看過去，a＝0 就是公轉圖。
+   放大圖用同一支、只改方位，受光面與地軸投影才會跟公轉圖一致（PROJECT_PLAN §3.1r 第 1 項） */
+function camAz(a){
+  const cb = Math.cos(OB.b), sb = Math.sin(OB.b), ca = Math.cos(a), sa = Math.sin(a);
+  return { X:V(-sa, ca, 0), Y:V(-sb * ca, -sb * sa, cb), Z:V(cb * ca, cb * sa, sb) };
 }
+const OCAM = camAz(0);
+const ZG = { x:232, y:285, r:145 };                  // 放大視圖的地球
+/* 放大圖的方位存成「相對日地連線」的 pg.zd（度）：sin(zd) 是太陽在畫面上的左右，−90 ＝ 太陽在左、＋90 ＝ 太陽在右。
+   跟著日地連線走，播放時「太陽在左」才不會慢慢轉掉 */
+const zoomCam = (pg, m) => camAz(m.th + pg.zd * D2R);
+const zdEntry = m => n180(-m.th / D2R);              // 方位 0：跟公轉圖同一個視角
 const SEASON_DAYS = [79, 171, 265, 355];             // 3/21、6/21、9/23、12/22（PROJECT_PLAN §3.1f 第 5 項）
 // 太陽黃經：節氣之間線性內插
 function lam(d){
@@ -898,17 +948,21 @@ function halfDay(phi, dec){
   const c = -Math.tan(phi) * Math.tan(dec);
   return c <= -1 + 1e-9 ? Math.PI : c >= 1 - 1e-9 ? 0 : Math.acos(c);
 }
-/* 公轉軌道：太陽固定在焦點（OB.cx, OB.cy）的橢圓，離心率照真實值不誇大（PROJECT_PLAN §3.1l）。
+/* 公轉軌道：太陽在焦點的橢圓。真實離心率 0.0167 畫出來看不出近日、遠日點，
+   改成誇大到 1/8：軌道中心留在 (OB.cx, OB.cy)，太陽往近日點那側（畫面右方）偏 R/8（PROJECT_PLAN §3.1o 第 7 項，推翻 §3.1l）。
    近日點在 1 月初；季節仍只由地軸與公轉位置決定 */
-const ECC = 0.0167, TH_PERI = (lam(2) + 180) * D2R;
+const ECC = 1 / 8, TH_PERI = (lam(2) + 180) * D2R;
+const SUN_POS = { x:OB.cx + OB.R * ECC * Math.sin(TH_PERI), y:OB.cy + OB.R * ECC * Math.cos(TH_PERI) * Math.sin(OB.b) };
 const orbitR = th => OB.R * (1 - ECC * ECC) / (1 + ECC * Math.cos(th - TH_PERI));
-const OBPT = th => { const r = orbitR(th); return { x:OB.cx + r * Math.sin(th), y:OB.cy + r * Math.cos(th) * Math.sin(OB.b) }; };
+const OBPT = th => { const r = orbitR(th); return { x:SUN_POS.x + r * Math.sin(th), y:SUN_POS.y + r * Math.cos(th) * Math.sin(OB.b) }; };
 function seasonsModel(pg){
   const d = Math.floor(pg.T) % YEAR_DAYS, hour = (pg.T - Math.floor(pg.T)) * 24;
   const lamD = lam(d), dec = Math.asin(SE * Math.sin(lamD * D2R));
-  const phi = clamp(pg.lat, -89.9, 89.9) * D2R;
+  const phi = pg.lat * D2R;
   const th = (lamD + 180) * D2R;
-  return { d, hour, dec, phi, H0:halfDay(phi, dec), Hobs:(hour - 12) * 15 * D2R, th,
+  // 極點的春分、秋分：太陽整天貼著地平線繞，沒有日出日落，晝弧公式在這裡不適用
+  const horizon = Math.abs(pg.lat) === 90 && Math.abs(dec) < 1e-6;
+  return { d, hour, dec, phi, horizon, H0:halfDay(phi, dec), Hobs:(hour - 12) * 15 * D2R, th,
     sdir:V(-Math.cos(th), -Math.sin(th), 0), ep:OBPT(th) };
 }
 // 天球：南在左、北在右、東在近端的斜視圖
@@ -920,16 +974,18 @@ function sunENU(phi, dec, H){
   return { e:-Math.cos(dec) * Math.sin(H), n:Math.cos(phi) * Math.sin(dec) - Math.sin(phi) * Math.cos(dec) * Math.cos(H),
     u:Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H) };
 }
+// 太陽剛好在地平線上時 u 會算成 ±1e-17，不留容差，極點春分、秋分的太陽和軌跡會時有時無
+const U_EPS = -1e-9;
 // 一天的太陽軌跡（只取地平線以上，與地平線的交點補上）
 function pathRun(phi, dec){
   const out = []; let prev = null, seen = false;
   for (let k = 0; k <= 120; k++){
     const H = (-180 + 3 * k) * D2R, q = sunENU(phi, dec, H);
-    if (prev && (prev.u >= 0) !== (q.u >= 0)){
+    if (prev && (prev.u >= U_EPS) !== (q.u >= U_EPS)){
       const t = prev.u / (prev.u - q.u);
       out.push(skyXY(prev.e + (q.e - prev.e) * t, prev.n + (q.n - prev.n) * t, 0));
     }
-    if (q.u >= 0){ const P = skyXY(q.e, q.n, q.u); P.H = H; out.push(P); seen = true; }
+    if (q.u >= U_EPS){ const P = skyXY(q.e, q.n, q.u); P.H = H; out.push(P); seen = true; }
     prev = q;
   }
   return seen ? out : null;
@@ -959,6 +1015,12 @@ function skyPos(delta){
 function phasePath(e, r){
   const c = Math.cos(e * D2R), rx = (r * Math.abs(c)).toFixed(2);
   return new Path2D(`M0,${-r} A${r},${r} 0 0 1 0,${r} A${rx},${r} 0 0 ${c > 0 ? 0 : 1} 0,${-r} Z`);
+}
+/* 當天月亮中天時的日月角距：日月走到同一方位（thO ＝ thM）那一刻。
+   中天每天晚約 50 分鐘，廿九到初一之間會跨日，取最接近當天的那次 */
+function transitE(dayIdx){
+  const step = 360 / LUNAR_DAYS, h = wrap((180 + step * dayIdx) / (15 - step / 24), 360 / (15 - step / 24));
+  return n360(step * (dayIdx + h / 24));
 }
 // 月相名稱；新月、滿月另標朔、望（PROJECT_PLAN §4b，A「A a」）
 function phaseName(e){
@@ -1000,7 +1062,15 @@ function moonBand(dayIdx){
 const ECY = 280, ESUN = { x:90, y:ECY, r:80 };
 const SOL = { rm:30, xm:{ near:546, far:471 }, ex:860, R:110, v:42, AM:{ near:0.28, far:0.245 } };
 const LUN = { E:{ x:560, y:ECY, r:50 }, xm:760, rm:14.3, v:40 };
-const VSUN = 34, KPX = VSUN / 0.265;                 // 小窗裡太陽半徑 34 ＝ 視半徑 0.265°
+const SUN_DEG = 0.265, VSUN = 34, KPX = VSUN / SUN_DEG;   // 小窗裡太陽半徑 34 ＝ 視半徑 0.265°
+// 主圖上「月球視大小 ÷ 太陽視大小」的比值；主圖距離不按比例，比值的範圍比真實大
+const discRatio = xm => { const px = SOL.ex - SOL.R; return SOL.rm / (px - xm) / (ESUN.r / (px - ESUN.x)); };
+/* 主圖的比值換成真實的月球視半徑（度）：比值 1 一定對到「和太陽一樣大」，近、遠兩端對到真實的最大、最小。
+   直接用月球位置內插的話，兩邊的分界點不同，名稱寫日全食、小窗卻還露出一圈太陽 */
+function moonDeg(ratio){
+  const [end, lim] = ratio >= 1 ? [SOL.AM.near, discRatio(SOL.xm.near)] : [SOL.AM.far, discRatio(SOL.xm.far)];
+  return SUN_DEG + (end - SUN_DEG) * Math.min(1, (ratio - 1) / (lim - 1));
+}
 const INSET = { x:790, y:10, w:200, h:150, big:1.8 };
 const ECL_NAMES = { total:'日全食', annular:'日環食', partial:'日偏食', none:'沒有發生日食',
   ltotal:'月全食', lpartial:'月偏食', lpen:'半影月食', lnone:'沒有發生月食' };
@@ -1029,40 +1099,38 @@ function overlap(r1, r2, d){
 }
 function shadows(T, blocker, X, solar){
   const rays = [...T.ext.map(l => ({ l, da:null })), ...T.int.map(l => ({ l, da:[7, 4] }))].map(({ l, da }) => ({ a:l.a, b:atX(l, X), da }));
-  const mx = (ESUN.x + blocker.x) / 2, e0 = atX(T.ext[0], mx), i0 = atX(T.int[0], ESUN.x + (blocker.x - ESUN.x) * 0.2);
   return {
     pen:[T.int[0].b, atX(T.int[0], X), atX(T.int[1], X), T.int[1].b],
     um:solar ? [T.ext[0].b, T.apex, T.ext[1].b] : [T.ext[0].b, atX(T.ext[0], X), atX(T.ext[1], X), T.ext[1].b],
     anti:solar ? [T.apex, atX(T.ext[0], X), atX(T.ext[1], X)] : null,
-    rays, dots:[...T.ext, ...T.int].flatMap(l => [l.a, l.b]),
-    rl:[{ t:'本影的邊界', x:mx, y:e0.y - 9 }, { t:'半影的外緣', x:i0.x + 16, y:i0.y - 12 }],
+    rays,
   };
 }
-// 影區名稱旁的小太陽圖示：從那一區看到的太陽（全黑／一環／缺角），屬答案，跟著「顯示食的名稱」
-function zoneLabel(t, x, y, kind, ax, ay){
-  const m = kind === 'full' ? { mx:x, my:y, mr:7.6 } : kind === 'ring' ? { mx:x, my:y, mr:4.3 } : { mx:x + 5, my:y - 3.5, mr:6.5 };
-  return { t, x, y, tx:x + 11, ...m, ax, ay };
+// 影區名稱旁的小太陽圖示：從那一區看到的太陽（全黑／缺角），屬答案，跟著「顯示食的名稱」
+function zoneLabel(t, x, y, kind){
+  const m = kind === 'full' ? { mx:x, my:y, mr:7.6 } : { mx:x + 5, my:y - 3.5, mr:6.5 };
+  return { t, x, y, tx:x + 11, ...m };
 }
 function eclipseModel(pg){
   const solar = pg.mode === 'solar', X = 1010, t = pg.T;
   let m;
   if (solar){
-    const xm = SOL.xm[pg.dist], M = { x:xm, y:ECY + SOL.v * t, r:SOL.rm }, T = tang(ESUN, M), A = T.apex;
+    // 月球距離連續可拖：x 在遠地點 471 到近地點 546 之間（PROJECT_PLAN §3.1n 第 10 項）
+    const xm = pg.mx, M = { x:xm, y:ECY + SOL.v * t, r:SOL.rm }, T = tang(ESUN, M), A = T.apex;
     const sh = shadows(T, M, X, true), lbls = [];
     lbls.push(zoneLabel('本影', xm + 0.42 * (A.x - xm) - 14, M.y + (A.y - M.y) * 0.42, 'full'));
     { const x = xm + 120, y = (atX(T.int[1], x).y + atX(T.ext[0], x).y) / 2; lbls.push(zoneLabel('半影', x - 12, y, 'part')); }
-    const surfX = SOL.ex - Math.sqrt(Math.max(0, SOL.R ** 2 - (A.y - ECY) ** 2));
-    if (A.x < surfX - 4) lbls.push(zoneLabel('偽本影', A.x - 46, A.y + 92, 'ring', (A.x + surfX) / 2, A.y + 3));
     const th = pg.fig * D2R, P = { x:SOL.ex - SOL.R * Math.cos(th), y:ECY - SOL.R * Math.sin(th) }, n = { x:-Math.cos(th), y:-Math.sin(th) };
     // 觀察者看到的日、月視大小與角距 → 食的種類
     const sx = ESUN.x - P.x, sy = ESUN.y - P.y, mx = M.x - P.x, my = M.y - P.y, as = ESUN.r / Math.hypot(sx, sy), am = M.r / Math.hypot(mx, my);
     const del = Math.atan2(sx * my - sy * mx, sx * mx + sy * my), sep = Math.abs(del), b1 = Math.abs(as - am), b2 = as + am;
     const type = sep >= b2 ? 'none' : am >= as && sep <= am - as ? 'total' : am < as && sep <= as - am ? 'annular' : 'partial';
     // 小窗照真實視大小：角距換算成小窗內的位移
-    const moonR = SOL.AM[pg.dist] * KPX, B1 = Math.abs(VSUN - moonR), B2 = VSUN + moonR;
+    const moonR = moonDeg(am / as) * KPX, B1 = Math.abs(VSUN - moonR), B2 = VSUN + moonR;
     const off = sep <= b1 ? (b1 > 0 ? sep / b1 * B1 : 0) : sep < b2 ? B1 + (sep - b1) / (b2 - b1) * (B2 - B1) : B2 + (sep - b2) / b2 * B2 * 1.5;
     const dk = (overlap(VSUN, moonR, off) / (Math.PI * VSUN * VSUN)) ** 6;
-    m = { solar, sh, lbls, type,
+    m = { solar, sh, lbls, type, dk,
+      moonDrag:{ cx:xm, cy:M.y, hx:xm, hy:M.y - SOL.rm - 34 },
       earth:{ cx:SOL.ex, cy:ECY, r:SOL.R, rIn:SOL.R - 9 },
       moon:{ cx:xm, cy:M.y, r:SOL.rm }, path:{ y1:140, y2:420 },
       fig:{ x:P.x, y:P.y, rot:Math.atan2(n.x, -n.y), g1:{ x:P.x + n.y * 14, y:P.y - n.x * 14 }, g2:{ x:P.x - n.y * 14, y:P.y + n.x * 14 } },
@@ -1071,7 +1139,8 @@ function eclipseModel(pg){
   } else {
     const E = LUN.E, M = { x:LUN.xm, y:ECY + LUN.v * t, r:LUN.rm }, T = tang(ESUN, E);
     const sh = shadows(T, E, X, false), lbls = [];
-    lbls.push(zoneLabel('本影', 640, ECY, 'full'));
+    // 放在月球公轉路徑的右邊：左邊有觀察者和拖曳握把
+    lbls.push(zoneLabel('本影', 806, ECY, 'full'));
     { const x = 652, y = (atX(T.int[1], x).y + atX(T.ext[0], x).y) / 2; lbls.push(zoneLabel('半影', x - 12, y, 'part')); }
     const P = { x:E.x + E.r, y:ECY };
     const uRc = ECY - atX(T.ext[0], M.x).y, pRc = atX(T.int[0], M.x).y - ECY, dy = M.y - ECY, d = Math.abs(dy), rm = LUN.rm;
@@ -1096,22 +1165,23 @@ function insetRect(big){
 }
 
 /* ── 分頁 3：潮汐（俯視，搬自設計稿 TidePage.dc.html） ── */
-const TV = { cx:230, cy:290, re:62, ro:180, rm:15, ob:16, ok:8, as:0.46 };
-// 同一個公式：中央畫布的海水厚度與右側曲線都用它（月球項＋太陽項，太陽固定在右方）
+// 地球、月球軌道、月球大小與月相頁的 MV 一致（PROJECT_PLAN §3.1p 第 2 項）；海水厚度 ob、隆起倍率 ok 跟著地球縮
+const TV = { cx:232, cy:280, re:40, ro:168, rm:15, ob:10, ok:7, as:0.46 };
+// 放大地球：月球畫在畫布邊緣附近、不按比例
+const TZ = { cx:240, cy:280, re:128, ro:214, rm:15, ob:24, ok:20 };
+// 同一個公式：中央畫布的海水厚度與右側曲線都用它（月球項＋太陽項，太陽固定在右方）。
+// 還沒「加入太陽」時整個模型沒有太陽項（§3.1p 第 3 項）
 const tideHm = (phi, thM) => Math.cos(2 * (phi - thM) * D2R);
 const tideHs = phi => TV.as * Math.cos(2 * phi * D2R);
-const tideH = (phi, thM) => tideHm(phi, thM) + tideHs(phi);
+const tideH = (phi, thM, sun) => tideHm(phi, thM) + (sun ? tideHs(phi) : 0);
 const tideThM = T => T / LUNAR_DAYS * 360;
 const tideThO = T => (wrap(T, 1) - 0.5) * 360;
-const tideAt = T => tideH(tideThO(T), tideThM(T));
-// 一天內的潮差倍數：大潮 ≥1.3、小潮 ≤0.7（PROJECT_PLAN §3.1j 第 9 項）
+const tideAt = (T, sun) => tideH(tideThO(T), tideThM(T), sun);
+// 一天內的潮差倍數：大潮 ≥1.3、小潮 ≤0.7（PROJECT_PLAN §3.1j 第 9 項）。只在加入太陽後用到
 const tideAmp = T => Math.sqrt(1 + TV.as * TV.as + 2 * TV.as * Math.cos(2 * tideThM(T) * D2R));
-const TIDE_STEPS = [
-  { t:'第 1 步（共 3 步）・各點受到的月球引力', b:'每一點都被月球吸引，箭頭全部指向月球。離月球越近引力越大：面向月球的一點最長、地心次之、背向月球的一點最短。' },
-  { t:'第 2 步（共 3 步）・減去地心受到的引力', b:'地心受到的引力代表整顆地球的運動。把每一點的箭頭都減去地心那一支（虛線是它搬過去的樣子），比虛線多或少的部分就是潮汐作用。' },
-  { t:'第 3 步（共 3 步）・剩下的就是潮汐作用', b:'面向月球的一點指向月球，背向月球的一點指向遠離月球的方向，所以兩邊的海水都隆起；兩側指向地心。背向月球那一點受到的月球引力仍然指向月球，只是比地心的小。' }];
 // 潮汐曲線只畫過去 2 天到此刻，此刻固定在右緣（不劇透，PROJECT_PLAN §3.1j 第 3 項）
-const TC = { x0:44, x1:376, span:2, y:h => 196 - 100 * h, gx:396, gw:32 };
+// 加入太陽後最低到 h ＝ −1.46：曲線底下要留一行給「乾潮」，才不會壓到時刻
+const TC = { x0:44, x1:376, span:2, y:h => 192 - 92 * h, gx:396, gw:32 };
 
 /* ═══ 4. 繪製：讀 state 畫畫面，不改 state ═══ */
 let DPR = 1;
@@ -1153,6 +1223,31 @@ function tri(ctx, p, ux, uy, s){
   ctx.moveTo(p.x + ux * s, p.y + uy * s);
   ctx.lineTo(p.x - ux * s * .7 - uy * s * .8, p.y - uy * s * .7 + ux * s * .8);
   ctx.lineTo(p.x - ux * s * .7 + uy * s * .8, p.y - uy * s * .7 - ux * s * .8);
+  ctx.closePath(); ctx.fill();
+}
+/* 向量箭頭（components-spec「力與運動向量」、DEV_SPEC 6.5）：3px 桿＋實心三角頭，桿止於三角形底邊。
+   不墊底、不描框；短到只剩頭時不畫桿 */
+function vecArrow(ctx, P, Q, c, w = 3, tipH = 9, tipW = 5.5){
+  const L = Math.hypot(Q.x - P.x, Q.y - P.y) || 1, ux = (Q.x - P.x) / L, uy = (Q.y - P.y) / L;
+  const b = { x:Q.x - ux * tipH, y:Q.y - uy * tipH };
+  ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = w; ctx.lineCap = 'butt'; ctx.setLineDash([]);
+  if (L > tipH) seg(ctx, P.x, P.y, b.x, b.y);
+  ctx.beginPath(); ctx.moveTo(Q.x, Q.y); ctx.lineTo(b.x - uy * tipW, b.y + ux * tipW); ctx.lineTo(b.x + uy * tipW, b.y - ux * tipW);
+  ctx.closePath(); ctx.fill();
+}
+/* 弧形箭頭：同一套桿寬與三角頭。a0→a1 是畫面角度（度，逆時針為正、y 朝上），桿畫到退一個 tipH 的地方 */
+function arcArrow(ctx, cx, cy, r, a0, a1, c, w = 3, tipH = 9, tipW = 5.5){
+  const dir = Math.sign(a1 - a0) || 1, back = tipH / r / D2R, aB = a1 - dir * back;
+  const pt = a => ({ x:cx + r * Math.cos(a * D2R), y:cy - r * Math.sin(a * D2R) });
+  ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = w; ctx.lineCap = 'butt'; ctx.setLineDash([]);
+  if ((aB - a0) * dir > 0){
+    ctx.beginPath();
+    for (let k = 0, n = Math.max(2, Math.ceil(Math.abs(aB - a0) / 4)); k <= n; k++){ const p = pt(a0 + (aB - a0) * k / n); if (k) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }
+    ctx.stroke();
+  }
+  // 三角頭沿切線：尖端在 a1、底邊在 aB
+  const T = pt(a1), B = pt(aB), ux = (T.x - B.x) / (Math.hypot(T.x - B.x, T.y - B.y) || 1), uy = (T.y - B.y) / (Math.hypot(T.x - B.x, T.y - B.y) || 1);
+  ctx.beginPath(); ctx.moveTo(T.x, T.y); ctx.lineTo(B.x - uy * tipW, B.y + ux * tipW); ctx.lineTo(B.x + uy * tipW, B.y - ux * tipW);
   ctx.closePath(); ctx.fill();
 }
 // 有描邊底的字：壓在線條或影區上時仍讀得到
@@ -1273,17 +1368,6 @@ function drawSun(ctx, x, y, r){
   // 圓盤半徑維持 r：日月食的切線與小窗的遮蔽量都以圓盤為準
   disc(ctx, x, y, r); ctx.fillStyle = C.sunFill; ctx.fill(); ctx.stroke();
 }
-// 地球外圍的自轉／公轉方向箭頭（逆時針）
-function circArrowHead(ctx, cx, cy, a, r, size, color){
-  const p = { x:cx + r * Math.cos(a * D2R), y:cy - r * Math.sin(a * D2R) };
-  const d = { x:-Math.sin(a * D2R), y:-Math.cos(a * D2R) }, n = { x:-d.y, y:d.x };
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(p.x + d.x * size, p.y + d.y * size);
-  ctx.lineTo(p.x - d.x * size * .7 + n.x * size * .7, p.y - d.y * size * .7 + n.y * size * .7);
-  ctx.lineTo(p.x - d.x * size * .7 - n.x * size * .7, p.y - d.y * size * .7 - n.y * size * .7);
-  ctx.closePath(); ctx.fill();
-}
 
 /* 觀察者（四頁共用一份畫法，PROJECT_PLAN §3.1k 實作第 8 項）。座標原點在腳底、頭朝 −y。
    背影＝面向南、背對畫面；側身＝面向畫面左方（只用在第 1 頁天球，§3.1h 第 10 項） */
@@ -1335,23 +1419,28 @@ function drawObserverSide(ctx){
 
 /* ── 分頁 0 繪製 ── */
 const SEA = { bg:layer('seaBg'), fg:layer('seaFg'), sky:layer('seaSky'), bar:layer('seaBar') };
+// 公轉圖上的地球：半徑、地軸線寬。看過放大 1.25～1.5 倍的預覽後維持原比例（PROJECT_PLAN §3.1r 第 3 項）
+const SEA_EARTH = { r:34, axW:1.8 };
+const ZOOM_AXW = 2.2;
 const SEA_MARKS = [{ l:'春分', t:180, dx:0, dy:-60, a:'center' }, { l:'夏至', t:270, dx:-46, dy:0, a:'right' },
   { l:'秋分', t:0, dx:0, dy:60, a:'center' }, { l:'冬至', t:90, dx:46, dy:0, a:'left' }];
 function seasonsBg(){
   const L = SEA.bg; if (!ready(L)) return;
   const pg = state.pages[0], ctx = beginVB(L, 480, 540, C.space);
   if (pg.zoom){
-    // 放大視圖：從左方來的平行太陽光
-    for (let y = ZG.y - 126; y <= ZG.y + 126; y += 36){
-      const x2 = ZG.x - Math.sqrt(ZG.r * ZG.r - (y - ZG.y) ** 2);
+    // 放大視圖：平行太陽光，方向是太陽在畫面上的投影（相機轉到哪，光就從哪邊來）
+    const lt = zoomLight(pg, seasonsModel(pg));
+    for (const o of [-108, -36, 36, 108]){
+      const B = { x:ZG.x + lt.n.x * o, y:ZG.y + lt.n.y * o }, hit = Math.abs(o) < ZG.r ? Math.sqrt(ZG.r * ZG.r - o * o) : -800;
+      const end = { x:B.x - lt.p.x * hit, y:B.y - lt.p.y * hit }, H = { x:B.x - lt.p.x * (ZG.r + 46), y:B.y - lt.p.y * (ZG.r + 46) };
       ctx.globalAlpha = 0.32; ctx.strokeStyle = C.sunlight; ctx.lineWidth = 1.5;
-      seg(ctx, 4, y, 40, y); seg(ctx, 52, y, x2, y);
-      ctx.globalAlpha = 0.7; ctx.fillStyle = C.sunlight;
-      ctx.beginPath(); ctx.moveTo(52, y); ctx.lineTo(40, y - 5); ctx.lineTo(40, y + 5); ctx.closePath(); ctx.fill();
+      seg(ctx, B.x - lt.p.x * 900, B.y - lt.p.y * 900, H.x - lt.p.x * 12, H.y - lt.p.y * 12); seg(ctx, H.x, H.y, end.x, end.y);
+      ctx.globalAlpha = 0.7; ctx.fillStyle = C.sunlight; tri(ctx, { x:H.x - lt.p.x * 5, y:H.y - lt.p.y * 5 }, lt.p.x, lt.p.y, 7);
     }
     ctx.globalAlpha = 1;
-    ctx.font = fnt(L, 12); ctx.fillStyle = C.sunlight; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.fillText('太陽光', 8, ZG.y - 140);
+    ctx.font = fnt(L, 12); ctx.fillStyle = C.sunlight; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const tl = { x:ZG.x - lt.p.x * (ZG.r + 80) + lt.n.x * 150, y:ZG.y - lt.p.y * (ZG.r + 80) + lt.n.y * 150 };
+    haloText(ctx, '太陽光', clamp(tl.x, 30, 450), clamp(tl.y, 70, 470), C.sunlight, C.space);
     return;
   }
   ctx.strokeStyle = 'rgba(141,185,230,.45)'; ctx.lineWidth = 3;
@@ -1369,28 +1458,34 @@ function seasonsBg(){
     const th = t * D2R, p = OBPT(th), tx = OB.R * Math.cos(th), ty = -OB.R * Math.sin(th) * Math.sin(OB.b), Lh = Math.hypot(tx, ty);
     tri(ctx, p, tx / Lh, ty / Lh, 9);
   }
-  const ol = OBPT(225 * D2R);
-  ctx.font = fnt(L, 12, 400); ctx.fillStyle = C.guideText; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
-  ctx.fillText('公轉', ol.x - 18, ol.y - 14);
 }
-function drawGlobeAxes(ctx, g, big){
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = big ? 2.2 : 1.8;
+// 放大圖的太陽光：p 是光前進方向（畫面座標、y 朝下）、n 垂直於光；side −1 ＝ 太陽在左；inPlane ＝ 太陽剛好在畫面正左或正右
+function zoomLight(pg, m){
+  const cam = zoomCam(pg, m), s = m.sdir, sx = dot(s, cam.X), sy = -dot(s, cam.Y), l = Math.hypot(sx, sy) || 1;
+  return { cam, p:{ x:-sx / l, y:-sy / l }, n:{ x:sy / l, y:-sx / l }, side:sx > 0 ? 1 : -1,
+    inPlane:Math.abs(Math.abs(n180(pg.zd)) - 90) < 3 };
+}
+function drawGlobeAxes(ctx, g, w){
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = w;
   ctx.globalAlpha = 0.85; seg(ctx, g.ax[0].x, g.ax[0].y, g.ax[1].x, g.ax[1].y); ctx.globalAlpha = 1;
 }
-function drawGlobeFront(ctx, L, g, big){
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = big ? 2.2 : 1.8;
+function drawAxisFront(ctx, g, w){
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = w;
   seg(ctx, g.axF[0].x, g.axF[0].y, g.axF[1].x, g.axF[1].y);
-  ctx.font = fnt(L, big ? 14 : 12); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+}
+function drawGlobeFront(ctx, L, g){
+  drawAxisFront(ctx, g, ZOOM_AXW);
+  ctx.font = fnt(L, 14); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('北', g.nL.x, g.nL.y);
-  ctx.globalAlpha = 0.55; ctx.strokeStyle = '#fff'; ctx.lineWidth = big ? 1.5 : 1.3;
-  poly(ctx, g.spin, false); ctx.stroke();
-  const h = g.spinHead; ctx.fillStyle = '#fff';
-  ctx.beginPath();
-  ctx.moveTo(h.p.x + h.ux * h.s, h.p.y + h.uy * h.s);
-  ctx.lineTo(h.p.x - h.uy * h.s * .7, h.p.y + h.ux * h.s * .7);
-  ctx.lineTo(h.p.x + h.uy * h.s * .7, h.p.y - h.ux * h.s * .7);
-  ctx.closePath(); ctx.fill();
-  ctx.globalAlpha = 1;
+  // 自轉箭頭：規範的桿＋實心三角頭（§3.1r 第 6 項）
+  const w = 3, tH = 9, tW = 5.5, pts = g.spin.slice(), tip = pts[pts.length - 1];
+  while (pts.length > 2 && Math.hypot(pts[pts.length - 2].x - tip.x, pts[pts.length - 2].y - tip.y) < tH) pts.pop();
+  const prev = pts[pts.length - 2], dl = Math.hypot(tip.x - prev.x, tip.y - prev.y) || 1;
+  const B = { x:tip.x - (tip.x - prev.x) / dl * tH, y:tip.y - (tip.y - prev.y) / dl * tH };
+  pts[pts.length - 1] = B;
+  ctx.strokeStyle = C.motion; ctx.lineWidth = w; ctx.lineJoin = 'round';
+  poly(ctx, pts, false); ctx.stroke();
+  vecArrow(ctx, B, tip, C.motion, w, tH, tW);
 }
 function drawGlobeFigure(ctx, g, k){
   ctx.save();
@@ -1403,40 +1498,31 @@ function seasonsFg(){
   const L = SEA.fg; if (!ready(L)) return;
   const pg = state.pages[0], m = seasonsModel(pg), ctx = beginVB(L, 480, 540, null);
   if (pg.zoom) seasonsZoom(ctx, L, pg, m);
-  else seasonsOrbit(ctx, L, pg, m);
+  else seasonsOrbit(ctx, m);
   seasonsSky(pg, m);
   seasonsBar(pg, m);
 }
-function seasonsOrbit(ctx, L, pg, m){
-  const sun = { x:OB.cx, y:OB.cy };
+function seasonsOrbit(ctx, m){
+  const sun = SUN_POS;
   // 太陽光射向地球：從日冕外緣畫起
   const ep = m.ep, rl = Math.hypot(ep.x - sun.x, ep.y - sun.y), ux = (ep.x - sun.x) / rl, uy = (ep.y - sun.y) / rl;
-  ctx.globalAlpha = 0.9; ctx.strokeStyle = C.sunlight; ctx.lineWidth = 3;
-  seg(ctx, sun.x + ux * 44, sun.y + uy * 44, ep.x - ux * 48, ep.y - uy * 48);
-  ctx.globalAlpha = 1; ctx.fillStyle = C.sunlight;
-  tri(ctx, { x:ep.x - ux * 46, y:ep.y - uy * 46 }, ux, uy, 8);
+  const R = SEA_EARTH.r;
+  vecArrow(ctx, { x:sun.x + ux * 44, y:sun.y + uy * 44 }, { x:ep.x - ux * (R + 4), y:ep.y - uy * (R + 4) }, C.sunlight);
   drawSun(ctx, sun.x, sun.y, 30);
-  const g = globeGeo(OCAM, m.sdir, ep.x, ep.y, 34, m.Hobs, m.phi, NAX, 'tropics');
-  ctx.globalAlpha = 0.6; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]);
-  seg(ctx, g.rev[0].x, g.rev[0].y, g.rev[1].x, g.rev[1].y);
-  ctx.setLineDash([]); ctx.globalAlpha = 1;
-  drawGlobeAxes(ctx, g, false);
+  // 這顆地球很小，只畫明暗和地軸；其他的進放大圖看（PROJECT_PLAN §3.1v 第 10 項）
+  const g = globeGeo(OCAM, m.sdir, ep.x, ep.y, R, m.Hobs, m.phi, NAX, false);
+  drawGlobeAxes(ctx, g, SEA_EARTH.axW);
   drawGlobe(ctx, g);
-  drawGlobeFront(ctx, L, g, false);
-  drawGlobeFigure(ctx, g, 0.7);
-  // 點地球可放大的提示圈
-  ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
-  disc(ctx, ep.x, ep.y, 46); ctx.stroke(); ctx.setLineDash([]);
+  drawAxisFront(ctx, g, SEA_EARTH.axW);
 }
 function seasonsZoom(ctx, L, pg, m){
-  const ZC = zoomCam(m.sdir), g = globeGeo(ZC, m.sdir, ZG.x, ZG.y, ZG.r, m.Hobs, m.phi, NAX, 'all');
+  // 觀察者緯線的字標在背對太陽的那一側：太陽在右時光束佔右邊，字移到左邊才不會疊在光束上
+  const lt = zoomLight(pg, m), ZC = lt.cam, ls = -lt.side;
+  const g = globeGeo(ZC, m.sdir, ZG.x, ZG.y, ZG.r, m.Hobs, m.phi, NAX, true);
   ctx.globalAlpha = 0.6; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
   seg(ctx, g.rev[0].x, g.rev[0].y, g.rev[1].x, g.rev[1].y);
   ctx.setLineDash([]); ctx.globalAlpha = 1;
-  ctx.font = fnt(L, 12, 400); ctx.fillStyle = C.guideText;
-  ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText('公轉軸', g.revL.x, g.revL.y);
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('自轉軸', g.rotL.x, g.rotL.y);
-  drawGlobeAxes(ctx, g, true);
+  drawGlobeAxes(ctx, g, ZOOM_AXW);
   drawGlobe(ctx, g);
   if (g.arcOn){
     ctx.globalAlpha = 0.8; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.3;
@@ -1445,7 +1531,6 @@ function seasonsZoom(ctx, L, pg, m){
     ctx.fillText('23.5°', g.arcL.x, g.arcL.y);
   }
   // 觀察者所在的緯線：白晝段琥珀、黑夜段藍灰，背面畫虛線
-  const latLbls = g.lbls.filter(Lb => Math.abs(Lb.v - pg.lat) >= 4);
   let best = null;
   const dn = [], dots = [];
   if (Math.abs(pg.lat) < 89.5){
@@ -1458,10 +1543,17 @@ function seasonsZoom(ctx, L, pg, m){
       let fr = null;
       arcRuns(g.F, ZC, ZG.x, ZG.y, ZG.r, m.phi, pt.a0, pt.a1).forEach(r => {
         runs.push({ pts:r.pts, c:pt.c, front:r.front });
-        r.pts.forEach(q => { if (!best || q.x > best.x) best = q; });
+        r.pts.forEach(q => { if (!best || ls * q.x > ls * best.x) best = q; });
         if (r.front && (!fr || r.pts.length > fr.length)) fr = r.pts;
       });
-      if (fr){ const q = fr[Math.floor(fr.length / 2)]; dn.push({ x:q.x, y:q.y - 12, l:pt.l, c:pt.c }); }
+      // 中點被人物擋住時（觀察者就站在這條緯線上）改用離人物最遠的候選點
+      if (fr){
+        const f = g.fig, hd = { x:f.x + Math.sin(f.rot) * 20, y:f.y - Math.cos(f.rot) * 20 };
+        const clear = q => Math.min(Math.hypot(q.x - f.x, q.y - f.y - 12), Math.hypot(q.x - hd.x, q.y - hd.y - 12));
+        const cand = [0.5, 0.35, 0.65, 0.2, 0.8].map(t => fr[Math.floor((fr.length - 1) * t)]);
+        const q = cand.find(c => clear(c) > 34) || cand.reduce((a, c) => clear(c) > clear(a) ? c : a);
+        dn.push({ x:q.x, y:q.y - 12, l:pt.l, c:pt.c });
+      }
     }
     ctx.lineCap = 'round';
     for (const r of runs) if (r.front){ ctx.globalAlpha = 0.55; ctx.strokeStyle = C.halo; ctx.lineWidth = 8; poly(ctx, r.pts, false); ctx.stroke(); }
@@ -1482,69 +1574,91 @@ function seasonsZoom(ctx, L, pg, m){
     disc(ctx, d.x, d.y, 4); ctx.fill(); ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  ctx.font = fnt(L, 12, 400); ctx.fillStyle = '#C9D1DD'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  for (const Lb of latLbls) ctx.fillText(Lb.l, Lb.x, Lb.y);
+  const beamOn = pg.beam && lt.inPlane;
+  if (beamOn) drawBeams(ctx, L, g, m, lt);
+  const sub = pg.subsolar ? drawSubsolar(ctx, L, g, m, lt, !beamOn) : null;
+  // 背對太陽那一側的字：觀察者緯線、陽光直射，由上往下排開，至少隔 15
+  const side = [];
   if (best){
-    const near = STD.find(Lt => Math.abs(Lt.v - pg.lat) < 4);
-    const x = Math.min(best.x + 9, 404);
-    ctx.font = fnt(L, 12.5); ctx.fillStyle = '#fff'; ctx.fillText('觀察者緯線', x, best.y);
-    if (near){
-      ctx.font = fnt(L, 11.5, 400); ctx.fillStyle = '#C9D1DD';
-      ctx.fillText((Math.abs(near.v - pg.lat) < 0.3 ? '＝' : '靠近') + near.l, x, best.y + 15);
-    }
+    const rows = [{ t:'觀察者緯線', f:fnt(L, 12.5), c:'#fff' }];
+    const x = ls > 0 ? Math.min(Math.max(best.x + 9, g.limbX(best.y) + 6), 404) : Math.max(Math.min(best.x - 9, 2 * ZG.x - g.limbX(best.y) - 6), 76);
+    side.push({ x, y:best.y, rows });
   }
+  if (sub) side.push(sub);
+  side.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < side.length; i++){ const p = side[i - 1], lim = p.y + 15 * p.rows.length; if (side[i].y < lim) side[i].y = lim; }
+  // 往下推過的字要依新的 y 重算球緣：字的上下緣範圍內取球緣最外側再留 6，否則會被推進球裡
+  for (const s of side){
+    let e = 0;
+    for (let y = s.y - 8; y <= s.y + 15 * (s.rows.length - 1) + 8; y += 2) e = Math.max(e, g.limbX(y) - ZG.x);
+    s.x = ls > 0 ? Math.max(s.x, ZG.x + e + 6) : Math.min(s.x, ZG.x - e - 6);
+  }
+  ctx.textAlign = ls > 0 ? 'left' : 'right'; ctx.textBaseline = 'middle';
+  for (const s of side) s.rows.forEach((r, k) => { ctx.font = r.f; haloText(ctx, r.t, s.x, s.y + 15 * k, r.c); });
   ctx.font = fnt(L, 13); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   for (const t of dn) haloText(ctx, t.l, t.x, t.y, t.c);
-  if (pg.subsolar) drawSubsolar(ctx, L, g, m);
-  if (pg.beam) drawBeams(ctx, L, g, m);
-  drawGlobeFront(ctx, L, g, true);
-  ctx.font = fnt(L, 12, 400); ctx.fillStyle = C.guideText; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  ctx.fillText('自轉', g.spinL.x, g.spinL.y);
+  if (pg.beam && !lt.inPlane){
+    ctx.font = fnt(L, 12, 400); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    // 放在地球下方、轉檯列上方：上方有「北」和 23.5°
+    haloText(ctx, '太陽在左或右時才畫光束', ZG.x, 474, C.guideText);
+  }
+  drawGlobeFront(ctx, L, g);
   drawGlobeFigure(ctx, g, 1.3);
 }
-// 陽光直射的緯線（正面那段）＋一支垂直射向直射點的太陽光
-function drawSubsolar(ctx, L, g, m){
-  const ZC = g.cam;
+/* 陽光直射的緯線（正面那段）＋一支射向直射點的太陽光。回傳標字，交給 seasonsZoom 跟觀察者緯線一起排；
+   光束開著時不畫這支箭頭：「直射」那一束就是它，兩個疊在一起字會壓在光束上 */
+function drawSubsolar(ctx, L, g, m, lt, arrow){
+  const ZC = g.cam, ls = -lt.side;
+  let best = null;
   ctx.strokeStyle = C.sunFill; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]);
-  arcRuns(g.F, ZC, ZG.x, ZG.y, ZG.r, m.dec, 0, 2 * Math.PI).forEach(r => { if (r.front){ poly(ctx, r.pts, false); ctx.stroke(); } });
+  arcRuns(g.F, ZC, ZG.x, ZG.y, ZG.r, m.dec, 0, 2 * Math.PI).forEach(r => {
+    if (!r.front) return;
+    poly(ctx, r.pts, false); ctx.stroke();
+    r.pts.forEach(q => { if (!best || ls * q.x > ls * best.x) best = q; });
+  });
   ctx.setLineDash([]);
   const q = sp(g.F, Math.cos(m.dec), Math.sin(m.dec), 0);
   const P = { x:ZG.x + ZG.r * dot(q, ZC.X), y:ZG.y - ZG.r * dot(q, ZC.Y) };
-  ctx.strokeStyle = C.sunFill; ctx.lineWidth = 3;
-  seg(ctx, P.x - 70, P.y, P.x - 10, P.y);
-  ctx.fillStyle = C.sunFill; tri(ctx, { x:P.x - 7, y:P.y }, 1, 0, 8);
+  if (arrow && dot(q, ZC.Z) >= -0.02) vecArrow(ctx, { x:P.x - lt.p.x * 70, y:P.y - lt.p.y * 70 }, { x:P.x - lt.p.x * 3, y:P.y - lt.p.y * 3 }, C.sunFill);
   const d = m.dec / D2R, a = Math.abs(d);
   const t = a < 0.05 ? '赤道' : (d > 0 ? '北緯 ' : '南緯 ') + a.toFixed(1) + '°';
-  ctx.font = fnt(L, 12.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  // 標字放在箭頭下方：正午時觀察者剛好站在直射點，往外伸出的人物會蓋住箭頭上方
-  haloText(ctx, '陽光直射', P.x - 70, P.y + 20, C.sunFill);
-  haloText(ctx, t, P.x - 70, P.y + 35, C.sunFill);
+  if (!best) return null;
+  const x = ls > 0 ? Math.min(Math.max(best.x + 7, g.limbX(best.y) + 6), 404) : Math.max(Math.min(best.x - 7, 2 * ZG.x - g.limbX(best.y) - 6), 76);
+  return { x, y:best.y, rows:[{ t:'陽光直射', f:fnt(L, 12.5), c:C.sunFill }, { t, f:fnt(L, 12.5), c:C.sunFill }] };
 }
 /* 同樣寬的一束陽光，直射與斜射照到的地表長度不同（PROJECT_PLAN §3.1l B）。
-   放大視圖裡陽光與畫面平行，光束打在地球左側的輪廓上，輪廓上的入射角就是光與地面的夾角。
+   只在太陽剛好在畫面正左或正右時畫：這時陽光與畫面平行，光束打在地球朝太陽那側的輪廓上，輪廓上的入射角就是光與地面的夾角。
    第二束打在「離直射點的緯度差 ＝ 觀察者緯度 − 直射緯度」的位置，也就是觀察者正午時的斜射程度；
-   輪廓不是真正的子午線（相機斜 18°），位置是示意 */
-function drawBeams(ctx, L, g, m){
-  const ZC = g.cam, q = sp(g.F, Math.cos(m.dec), Math.sin(m.dec), 0);
+   輪廓不是真正的子午線（相機仰角 35°），位置是示意 */
+function drawBeams(ctx, L, g, m, lt){
+  const ZC = g.cam, q = sp(g.F, Math.cos(m.dec), Math.sin(m.dec), 0), sd = lt.side;
   const a0 = Math.atan2(-ZG.r * dot(q, ZC.Y), ZG.r * dot(q, ZC.X));
   // 往畫面上北極那一側轉
   const aN = Math.atan2(-dot(NAX, ZC.Y), dot(NAX, ZC.X));
   let dA = aN - a0; while (dA > Math.PI) dA -= 2 * Math.PI; while (dA < -Math.PI) dA += 2 * Math.PI;
   const inc = m.phi - m.dec, beams = [{ a:a0, l:'直射' }];
   if (Math.abs(inc) >= 12 * D2R && Math.abs(inc) <= 80 * D2R) beams.push({ a:a0 + Math.sign(dA) * inc, l:'斜射' });
-  const w = 28, hx = y => ZG.x - Math.sqrt(Math.max(0, ZG.r * ZG.r - (y - ZG.y) ** 2));
-  ctx.font = fnt(L, 12.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  const w = 28, hx = y => ZG.x + sd * Math.sqrt(Math.max(0, ZG.r * ZG.r - (y - ZG.y) ** 2)), edge = sd < 0 ? 4 : 476;
+  ctx.font = fnt(L, 12.5); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  const ycOf = b => ZG.y + ZG.r * Math.sin(b.a);
   for (const b of beams){
-    const yc = ZG.y + ZG.r * Math.sin(b.a), y1 = yc - w / 2, y2 = yc + w / 2;
-    if (Math.abs(y1 - ZG.y) >= ZG.r || Math.abs(y2 - ZG.y) >= ZG.r) continue;
+    const yc = ycOf(b), y1 = yc - w / 2, y2 = yc + w / 2;
+    // 字放在遠離另一束光的那側：兩束靠近時，標在上緣的字會落進上面那束光裡
+    const other = beams.find(o => o !== b), below = other && ycOf(other) < yc;
+    if (y2 <= ZG.y - ZG.r || y1 >= ZG.y + ZG.r) continue;
+    // 斜射很斜時（高緯度冬天）光束有一部分從地球旁邊擦過：照實畫成穿過去，只有照到地表的那段畫粗線。
+    // 光束只畫到地心那條鉛直線為止，不蓋到背光側的緯線名稱
     const foot = [];
-    for (let k = 0; k <= 12; k++){ const y = y1 + (y2 - y1) * k / 12; foot.push({ x:hx(y), y }); }
-    ctx.globalAlpha = 0.32; ctx.fillStyle = C.sunlight;
-    poly(ctx, [{ x:4, y:y1 }, ...foot, { x:4, y:y2 }], true); ctx.fill();
+    for (let k = 0; k <= 24; k++){ const y = y1 + (y2 - y1) * k / 24; if (Math.abs(y - ZG.y) < ZG.r) foot.push({ x:hx(y), y }); }
+    ctx.save();
+    ctx.beginPath(); ctx.rect(Math.min(edge, ZG.x), y1, Math.abs(ZG.x - edge), w); ctx.clip();
+    ctx.beginPath(); ctx.rect(Math.min(edge, ZG.x), y1, Math.abs(ZG.x - edge), w); ctx.arc(ZG.x, ZG.y, ZG.r, 0, Math.PI * 2);
+    ctx.globalAlpha = 0.32; ctx.fillStyle = C.sunlight; ctx.fill('evenodd');
+    ctx.restore();
     ctx.globalAlpha = 1; ctx.strokeStyle = C.sunlight; ctx.lineWidth = 5; ctx.lineCap = 'round';
     poly(ctx, foot, false); ctx.stroke(); ctx.lineCap = 'butt';
-    // 標在光束靠地表那一端：放在左緣會撞到「太陽光」三個字
-    ctx.textAlign = 'right'; haloText(ctx, b.l, foot[0].x - 8, y1 - 5, C.sunlight);
+    // 標在光束外段：靠地表那端會被站在輪廓上的人物蓋住
+    haloText(ctx, b.l, clamp(ZG.x + sd * (ZG.r + 58), 26, 454), below ? y2 + 15 : y1 - 5, C.sunlight);
   }
 }
 function seasonsSky(pg, m){
@@ -1564,12 +1678,17 @@ function seasonsSky(pg, m){
   if (pg.result){
     ctx.font = fnt(L, 12); ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     if (pg.ref){
+      // 三條收進同一個 path 只描一次：分開描的話，重疊處半透明會疊成深色（PROJECT_PLAN §3.1q G）
+      const refs = new Path2D(), lbls = [];
       for (const rf of [{ dd:EPS, l:'夏至' }, { dd:0, l:'春分、秋分' }, { dd:-EPS, l:'冬至' }]){
         const r = pathRun(phi, rf.dd * D2R); if (!r) continue;
         let pick = r[0]; r.forEach(P => { if (P.H !== undefined && (pick.H === undefined || Math.abs(P.H) < Math.abs(pick.H))) pick = P; });
-        ctx.globalAlpha = 0.45; ctx.strokeStyle = pathC; ctx.lineWidth = 1.5; poly(ctx, r, false); ctx.stroke();
-        ctx.globalAlpha = 1; ctx.fillStyle = ink; ctx.fillText(rf.l, pick.x - 8, pick.y - 9);
+        r.forEach((P, i) => i ? refs.lineTo(P.x, P.y) : refs.moveTo(P.x, P.y));
+        lbls.push({ l:rf.l, x:pick.x - 8, y:pick.y - 9 });
       }
+      ctx.globalAlpha = 0.45; ctx.strokeStyle = pathC; ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.stroke(refs);
+      ctx.globalAlpha = 1; ctx.fillStyle = ink;
+      for (const t of lbls) ctx.fillText(t.l, t.x, t.y);
     }
     const tr = pathRun(phi, dec);
     if (tr){
@@ -1584,7 +1703,7 @@ function seasonsSky(pg, m){
     }
     if (pg.noon) drawNoon(ctx, L, phi, dec);
     if (pg.polar) drawPolaris(ctx, L, pg, ink);
-    if (q.u > 0){ const s = skyXY(q.e, q.n, q.u); drawSun(ctx, s.x, s.y, 12); }
+    if (q.u > U_EPS){ const s = skyXY(q.e, q.n, q.u); drawSun(ctx, s.x, s.y, 12); }
   }
   ctx.font = fnt(L, 15); ctx.textBaseline = 'middle'; ctx.fillStyle = '#1C2433';
   ctx.textAlign = 'right'; ctx.fillText('南', SKS.x - 8, SKS.y);
@@ -1605,7 +1724,7 @@ function drawNoon(ctx, L, phi, dec){
     ctx.lineWidth = 2; poly(ctx, arc, false); ctx.stroke();
   }
   const a0d = alt0 / D2R, lp = skyXY(0, sg * 0.62, 0);
-  const t = alt0 > 0 ? '正午太陽仰角 ' + (Math.abs(a0d - Math.round(a0d)) < 0.05 ? Math.round(a0d) : a0d.toFixed(1)) + '°' : '正午太陽仍在地平線下';
+  const t = alt0 > U_EPS ? '正午太陽仰角 ' + (Math.abs(a0d - Math.round(a0d)) < 0.05 ? Math.round(a0d) : a0d.toFixed(1)) + '°' : '正午太陽仍在地平線下';
   ctx.font = fnt(L, 12.5); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   haloText(ctx, t, lp.x, lp.y - 10, C.noon, '#fff', 3);
 }
@@ -1636,9 +1755,11 @@ function seasonsBar(pg, m){
   if (pg.result){
     const H0h = m.H0 / D2R / 15, rise = 12 - H0h, set = 12 + H0h, segs = [], lbls = [];
     const add = (a, b, c, t) => { const w = BX(b) - BX(a); if (w > 0.2) segs.push({ x:BX(a), w, c, t:w > 44 ? t : '' }); };
-    if (m.H0 >= Math.PI){ add(0, 24, C.day, '白晝'); lbls.push({ bx:null, x:230, l:'太陽整天不落' }); }
-    else if (m.H0 <= 0){ add(0, 24, C.night2, '黑夜'); lbls.push({ bx:null, x:230, l:'太陽整天不升起' }); }
-    else {
+    // 永晝、永夜改寫在卡片標題列（PROJECT_PLAN §3.1o 第 2、6 項），圖上不再重複
+    if (m.H0 >= Math.PI) add(0, 24, C.day, '白晝');
+    else if (m.H0 <= 0) add(0, 24, C.night2, '黑夜');
+    // 極點的春分、秋分分不出白晝黑夜，橫條留底色
+    else if (!m.horizon){
       add(0, rise, C.night2, '黑夜'); add(rise, set, C.day, '白晝'); add(set, 24, C.night2, '黑夜');
       const a = BX(rise), b = BX(set), mid = (a + b) / 2;
       lbls.push({ bx:a, x:Math.max(Math.min(a, mid - 40), 40), l:'日出 ' + hhmm(rise) }, { bx:b, x:Math.min(Math.max(b, mid + 40), 420), l:'日落 ' + hhmm(set) });
@@ -1672,39 +1793,18 @@ const MOON = { bg:layer('moonBg'), fg:layer('moonFg'), sky:layer('moonSky'), ban
 function moonBg(){
   const L = MOON.bg; if (!ready(L)) return;
   const ctx = beginVB(L, MV.w, MV.h, C.space);
-  // 平行的太陽光，一直顯示（PROJECT_PLAN §3.1d 第 2 項）
-  sunRays(ctx, [44, 104, 164, 224, 336, 396, 456, 516], 0.32);
-  ctx.font = fnt(L, 12); ctx.fillStyle = C.sunlight; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
-  ctx.fillText('太陽光（太陽在右方遠處）', 472, 22);
-  ctx.textAlign = 'left'; ctx.fillStyle = C.caption;
-  ctx.fillText('從北極上空往下看', 14, 24);
-  orbitRing(ctx, L, MV.cx, MV.cy, MV.ro);
-  spinArrow(ctx, L, MV.cx, MV.cy, MV.re + 9, [200, 240], 243, MV.re + 24, 222);
+  // 平行的太陽光，一直顯示（PROJECT_PLAN §3.1d 第 2 項）；只在右緣畫短箭頭，不橫貫全圖（§3.1t 第 7 項）
+  const edgeX = (L.w - L.ox) / L.s;
+  for (const y of [44, 104, 164, 224, 336, 396, 456, 516]) vecArrow(ctx, { x:edgeX - 4, y }, { x:edgeX - 44, y }, C.sunlight, 2);
+  ctx.font = fnt(L, 12); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = C.caption;
+  ctx.fillText('北極上空俯視', 14, 24);
+  orbitRing(ctx, MV.cx, MV.cy, MV.ro);
+  arcArrow(ctx, MV.cx, MV.cy, MV.re + 9, 200, 243, C.motion);
 }
-function sunRays(ctx, ys, alpha){
-  for (const y of ys){
-    ctx.globalAlpha = alpha; ctx.strokeStyle = C.sunlight; ctx.lineWidth = 1.5;
-    seg(ctx, 478, y, 446, y); seg(ctx, 434, y, 6, y);
-    ctx.globalAlpha = 0.7; ctx.fillStyle = C.sunlight;
-    ctx.beginPath(); ctx.moveTo(434, y); ctx.lineTo(446, y - 5); ctx.lineTo(446, y + 5); ctx.closePath(); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-}
-function orbitRing(ctx, L, cx, cy, r){
+function orbitRing(ctx, cx, cy, r){
   ctx.strokeStyle = C.orbit; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]);
   disc(ctx, cx, cy, r); ctx.stroke(); ctx.setLineDash([]);
-  circArrowHead(ctx, cx, cy, 225, r, 7, C.guide);
-  ctx.font = fnt(L, 12, 400); ctx.fillStyle = C.guideText; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.fillText('公轉', cx + (r + 18) * Math.cos(225 * D2R), cy - (r + 18) * Math.sin(225 * D2R));
-}
-function spinArrow(ctx, L, cx, cy, r, [a0, a1], ah, lr, la){
-  ctx.strokeStyle = C.guide; ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  for (let a = a0; a <= a1; a += 8){ const x = cx + r * Math.cos(a * D2R), y = cy - r * Math.sin(a * D2R); if (a === a0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
-  ctx.stroke();
-  circArrowHead(ctx, cx, cy, ah, r, 5, C.guide);
-  ctx.font = fnt(L, 12, 400); ctx.fillStyle = C.guideText; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.fillText('自轉', cx + lr * Math.cos(la * D2R), cy - lr * Math.sin(la * D2R));
+  arcArrow(ctx, cx, cy, r, 208, 240, C.motion);
 }
 function moonFg(){
   const pg = state.pages[1], m = moonModel(pg);
@@ -1714,20 +1814,6 @@ function moonCenter(pg, m){
   const L = MOON.fg; if (!ready(L)) return;
   const ctx = beginVB(L, MV.w, MV.h, null);
   const P = mpt(m.thO, MV.re), M = mpt(m.thM, MV.ro);
-  const sunP = skyPos(n180(-m.thO)), sc = skyCol(sunP.alt);
-  // 觀察者看得到的半邊天塗上此刻的天空色：轉到哪、天空就跟著亮或暗
-  ctx.save();
-  ctx.translate(P.x, P.y); ctx.rotate(-(m.thO + 90) * D2R);
-  ctx.globalAlpha = 0.2; ctx.fillStyle = sc.c; ctx.fillRect(-1200, 0, 2400, 1200);
-  ctx.restore();
-  ctx.globalAlpha = 1;
-  if (pg.sight){
-    const out = { x:Math.cos(m.thO * D2R), y:-Math.sin(m.thO * D2R) };
-    const visible = (M.x - P.x) * out.x + (M.y - P.y) * out.y > 0;
-    ctx.strokeStyle = C.sight; ctx.lineWidth = 2; ctx.globalAlpha = visible ? 1 : 0.45;
-    ctx.setLineDash(visible ? [] : [3, 4]); seg(ctx, P.x, P.y, M.x, M.y);
-    ctx.setLineDash([]); ctx.globalAlpha = 1;
-  }
   drawEarthTop(ctx, MV.cx, MV.cy, MV.re, m.thO, 0);
   // 觀察者站在地表、頭朝外；地平線上標東西（月相頁的觀察者在赤道邊緣，PROJECT_PLAN §3.1d 第 9 項）
   ctx.save();
@@ -1738,28 +1824,20 @@ function moonCenter(pg, m){
   ctx.font = fnt(L, 14); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('東', -60, -11); ctx.fillText('西', 60, -11);
   drawObserver(ctx);
-  ctx.font = fnt(L, 12); ctx.fillStyle = C.caption; ctx.textBaseline = 'alphabetic';
-  ctx.fillText('面向南', 0, -37);
   ctx.restore();
   drawMoonBody(ctx, M.x, M.y, MV.rm, 0);
   const arcPts = (a0, a1, r) => { const o = []; for (let a = a0; a <= a1 + 0.01; a += 9) o.push(mpt(a, r, M.x, M.y)); return o; };
-  if (pg.lit){
-    ctx.strokeStyle = C.sunlight; ctx.lineWidth = 2.5; poly(ctx, arcPts(-90, 90, MV.rm + 4), false); ctx.stroke();
-    ctx.lineWidth = 2; seg(ctx, M.x, M.y - MV.rm - 9, M.x, M.y + MV.rm + 9);
-    ctx.font = fnt(L, 12); ctx.fillStyle = C.sunlight; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.fillText('受光半球', M.x + MV.rm + 8, M.y - MV.rm - 6);
-  }
   if (pg.vis){
     const u = { x:(MV.cx - M.x) / MV.ro, y:(MV.cy - M.y) / MV.ro }, ua = Math.atan2(-u.y, u.x) / D2R;
     let perp = { x:-u.y, y:u.x };
     if (perp.y < -0.2 || (Math.abs(perp.y) <= 0.2 && perp.x > 0)) perp = { x:-perp.x, y:-perp.y };
-    ctx.strokeStyle = C.sight; ctx.lineWidth = 2.5; ctx.setLineDash([5, 3]);
+    ctx.strokeStyle = C.seen; ctx.lineWidth = 2.5; ctx.setLineDash([5, 3]);
     poly(ctx, arcPts(ua - 90, ua + 90, MV.rm + 9), false); ctx.stroke();
     ctx.lineWidth = 2;
     seg(ctx, M.x - perp.x * (MV.rm + 13), M.y - perp.y * (MV.rm + 13), M.x + perp.x * (MV.rm + 13), M.y + perp.y * (MV.rm + 13));
     ctx.setLineDash([]);
     const vp = { x:M.x + perp.x * (MV.rm + 20), y:M.y + perp.y * (MV.rm + 20) };
-    ctx.font = fnt(L, 12); ctx.fillStyle = C.sight; ctx.textBaseline = 'alphabetic';
+    ctx.font = fnt(L, 12); ctx.fillStyle = C.seen; ctx.textBaseline = 'alphabetic';
     ctx.textAlign = Math.abs(perp.x) < 0.5 ? 'center' : (perp.x < 0 ? 'right' : 'left');
     ctx.fillText('可見半球', vp.x, vp.y + 4 + (perp.y > 0.2 ? 6 : 0));
   }
@@ -1775,12 +1853,6 @@ function moonSky(pg, m){
   ctx.beginPath(); roundRectPath(ctx, 0, 0, 460, 330, 6); ctx.clip();
   ctx.fillStyle = pg.result ? sc.c : '#E9ECF1'; ctx.fillRect(0, 0, 460, 330);
   if (pg.result){
-    ctx.font = fnt(L, 11, 400); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    for (const t of [{ a:30, l:'30°' }, { a:66.5, l:'66.5°' }]){
-      const y = SKY_HY - t.a * SKY_KY;
-      ctx.globalAlpha = 0.6; ctx.strokeStyle = ink; ctx.lineWidth = 1; seg(ctx, 0, y, 10, y);
-      ctx.globalAlpha = 1; ctx.fillStyle = ink; ctx.fillText(t.l, 14, y);
-    }
     const arc = []; for (let d = -90; d <= 90; d += 5) arc.push(skyPos(d));
     ctx.globalAlpha = 0.5; ctx.strokeStyle = ink; ctx.lineWidth = 1.5; ctx.setLineDash([3, 5]);
     poly(ctx, arc, false); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
@@ -1795,12 +1867,23 @@ function moonSky(pg, m){
     ctx.fillStyle = '#FFF7DA'; ctx.fill(lit);
     ctx.strokeStyle = '#8A7A4A'; ctx.lineWidth = 0.8; ctx.stroke(lit);
     ctx.restore();
+    // 月相名稱改寫在右欄的日期卡（PROJECT_PLAN §3.1o 第 3、6 項）
+    // 右上角的月相：當天中天時的樣子，同一天內形狀和方向都不變；
+    // 月亮在地平線下時不畫，免得以為看得到（PROJECT_PLAN §3.1v 第 2 項）
     if (moonP.alt > -3){
-      if (pg.sight){ ctx.strokeStyle = C.sight; ctx.lineWidth = 2.5; disc(ctx, moonP.x, moonP.y, 19); ctx.stroke(); }
-      if (pg.name){
-        ctx.font = fnt(L, 14); ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-        ctx.fillText(phaseName(m.e), clamp(moonP.x, 30, 430), moonP.y + 34 > SKY_HY - 4 ? moonP.y - 24 : moonP.y + 36);
-      }
+      const Z = { x:402, y:60, r:42 }, eT = transitE(m.day - 1);
+      ctx.save();
+      ctx.fillStyle = '#1B2638'; disc(ctx, Z.x, Z.y, Z.r + 4); ctx.fill();
+      // phasePath 的亮面固定朝右（西）；滿月之後亮面在左（東），轉半圈
+      ctx.translate(Z.x, Z.y); if (eT > 180) ctx.rotate(Math.PI);
+      ctx.fillStyle = '#3A4352'; disc(ctx, 0, 0, Z.r); ctx.fill();
+      ctx.fillStyle = '#FFF7DA'; ctx.fill(phasePath(eT, Z.r));
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;
+      disc(ctx, Z.x, Z.y, Z.r + 4); ctx.stroke();
+    } else {
+      ctx.font = fnt(L, 13); ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = ink;
+      ctx.fillText('月亮在地平線下', 446, 30);
     }
   }
   ctx.fillStyle = '#44543A'; ctx.fillRect(0, SKY_HY, 460, 60);
@@ -1830,20 +1913,25 @@ function moonBandDraw(pg, m){
     const segs = moonBand(m.day - 1);
     ctx.fillStyle = C.moonUp;
     for (const s of segs) ctx.fillRect(BX(s.a), 51, BX(s.b) - BX(s.a), 16);
-    // 標字放在橫條裡；放不下就放到旁邊沒有月亮的那一側
-    const tw = 58;
+    // 標字放在橫條裡；放不下就放到旁邊沒有月亮的那一側。
+    // 旁邊也放不下（撞到別的標字或超出圖框）就改放到兩條橫條之間那一排（PROJECT_PLAN §3.1q I）
+    const tw = 58, placed = [], lbls = [];
     for (const s of segs){
-      const w = BX(s.b) - BX(s.a), both = s.rise && s.set;
-      if (s.rise){
-        const inside = w >= (both ? tw * 2 + 8 : tw + 6);
-        ctx.fillStyle = inside ? '#fff' : '#1C2433'; ctx.textAlign = inside ? 'left' : 'right';
-        ctx.fillText('月出 ' + hhmm(s.a), inside ? BX(s.a) + 4 : BX(s.a) - 4, 59.5);
+      const w = BX(s.b) - BX(s.a), inside = w >= (s.rise && s.set ? tw * 2 + 8 : tw + 6);
+      if (s.rise) lbls.push({ t:'月出 ' + hhmm(s.a), ax:BX(s.a), inside, dir:inside ? 1 : -1 });
+      if (s.set) lbls.push({ t:'月落 ' + hhmm(s.b), ax:BX(s.b), inside, dir:inside ? -1 : 1 });
+    }
+    const box = (x, dir, wd) => dir > 0 ? [x, x + wd] : [x - wd, x];
+    const hit = (b, row) => b[0] < 48 || b[1] > 448 || placed.some(p => p.row === row && b[0] < p.b[1] + 4 && b[1] > p.b[0] - 4);
+    for (const t of lbls){
+      const wd = ctx.measureText(t.t).width;
+      let x = t.ax + t.dir * 4, b = box(x, t.dir, wd), row = 59.5;
+      if (!t.inside && hit(b, row)){
+        row = 43; x = clamp(t.ax - wd / 2, 48, 448 - wd); b = [x, x + wd]; t.dir = 1;
       }
-      if (s.set){
-        const inside = w >= (both ? tw * 2 + 8 : tw + 6);
-        ctx.fillStyle = inside ? '#fff' : '#1C2433'; ctx.textAlign = inside ? 'right' : 'left';
-        ctx.fillText('月落 ' + hhmm(s.b), inside ? BX(s.b) - 4 : BX(s.b) + 4, 59.5);
-      }
+      placed.push({ b, row });
+      ctx.fillStyle = t.inside && row === 59.5 ? '#fff' : '#1C2433'; ctx.textAlign = t.dir > 0 ? 'left' : 'right';
+      ctx.fillText(t.t, x, row);
     }
     ctx.strokeStyle = '#2A6FDB'; ctx.lineWidth = 2.5; seg(ctx, BX(m.hour), 12, BX(m.hour), 74);
   }
@@ -1858,7 +1946,7 @@ function eclGlobe(e){
   const key = e.cx + ',' + e.r;
   if (!eclGlobeCache[key]){
     const cam = { X:V(1, 0, 0), Y:V(0, 1, 0), Z:V(0, 0, 1) };
-    eclGlobeCache[key] = globeGeo(cam, V(-1, 0, 0), e.cx, e.cy, e.r, 50 * D2R, 0, V(0, 1, 0), null);
+    eclGlobeCache[key] = globeGeo(cam, V(-1, 0, 0), e.cx, e.cy, e.r, 50 * D2R, 0, V(0, 1, 0), false);
   }
   return eclGlobeCache[key];
 }
@@ -1870,25 +1958,22 @@ function eclipseBg(){
 function eclipseFg(){
   const L = ECL.fg; if (!ready(L)) return;
   const pg = state.pages[2], m = eclipseModel(pg), ctx = beginVB(L, 1000, 540, null);
+  // 半影：淡色塊（不用斜線網紋，PROJECT_PLAN §3.1t 第 11 項）。太空底色很暗，半影要比底色亮才看得出範圍；
+  // 先畫在天體底下，落在地球、月球上的部分由後面那層黑色壓暗
+  ctx.fillStyle = 'rgba(148,163,184,.55)'; poly(ctx, m.sh.pen, true); ctx.fill();
   drawGlobe(ctx, eclGlobe(m.earth));
   // 月球公轉方向
   ctx.globalAlpha = 0.35; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
-  seg(ctx, m.moon.cx, m.path.y1, m.moon.cx, m.path.y2); ctx.setLineDash([]);
-  ctx.globalAlpha = 0.5; ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.moveTo(m.moon.cx, m.path.y2 + 8); ctx.lineTo(m.moon.cx - 5, m.path.y2 - 2); ctx.lineTo(m.moon.cx + 5, m.path.y2 - 2); ctx.closePath(); ctx.fill();
+  seg(ctx, m.moon.cx, m.path.y1, m.moon.cx, m.path.y2 - 34); ctx.setLineDash([]);
   ctx.globalAlpha = 1;
-  ctx.font = fnt(L, 12, 400); ctx.fillStyle = C.guideText; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.fillText('月球公轉方向', m.moon.cx, m.path.y2 + 22);
+  vecArrow(ctx, { x:m.moon.cx, y:m.path.y2 - 34 }, { x:m.moon.cx, y:m.path.y2 + 8 }, C.motion);
+  ctx.font = fnt(L, 12); ctx.fillStyle = C.motion; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText('公轉', m.moon.cx + 10, m.path.y2 - 8);
   if (!m.solar) drawMoonBody(ctx, m.moon.cx, m.moon.cy, m.moon.r, Math.PI);
   // 影區與光線只畫到地面一小段，不穿進地球內部
   ctx.save();
   ctx.beginPath(); ctx.rect(-300, -300, 1600, 1140); ctx.arc(m.earth.cx, m.earth.cy, m.earth.rIn, 0, Math.PI * 2); ctx.clip('evenodd');
   ctx.fillStyle = 'rgba(5,8,13,.32)'; poly(ctx, m.sh.pen, true); ctx.fill();
-  // 半影：淡黑底加斜線網底（部分被擋）
-  ctx.save(); poly(ctx, m.sh.pen, true); ctx.clip();
-  ctx.strokeStyle = 'rgba(221,227,236,.55)'; ctx.lineWidth = 1.6;
-  for (let c = -1400; c < 1400; c += 11.3) seg(ctx, c - 300, -300, c + 1140, 1140);
-  ctx.restore();
   ctx.fillStyle = 'rgba(2,3,6,.86)'; poly(ctx, m.sh.um, true); ctx.fill();
   if (m.sh.anti){
     ctx.fillStyle = 'rgba(2,3,6,.5)'; poly(ctx, m.sh.anti, true); ctx.fill();
@@ -1898,24 +1983,21 @@ function eclipseFg(){
   for (const r of m.sh.rays){ ctx.setLineDash(r.da || []); seg(ctx, r.a.x, r.a.y, r.b.x, r.b.y); }
   ctx.setLineDash([]);
   ctx.restore();
-  ctx.fillStyle = '#fff'; ctx.strokeStyle = C.space; ctx.lineWidth = 1;
-  for (const d of m.sh.dots){ disc(ctx, d.x, d.y, 3); ctx.fill(); ctx.stroke(); }
-  ctx.font = fnt(L, 12.5); ctx.fillStyle = C.sunlight; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  // 字壓在日冕上，要描深色底才讀得到
-  haloText(ctx, '太陽上緣', 90, 186, C.sunlight, C.space); haloText(ctx, '太陽下緣', 90, 384, C.sunlight, C.space);
-  ctx.font = fnt(L, 12);
-  for (const t of m.sh.rl) haloText(ctx, t.t, t.x, t.y, C.sunlight, C.space);
   if (m.solar) drawMoonBody(ctx, m.moon.cx, m.moon.cy, m.moon.r, Math.PI);
+  else {
+    // 月球進了影子還是要看得到在哪：一律描亮邊，月全食畫成紅棕色（屬答案，跟著「顯示答案」；PROJECT_PLAN §3.1v 第 1 項）
+    disc(ctx, m.moon.cx, m.moon.cy, m.moon.r);
+    if (m.type === 'ltotal' && pg.result){ ctx.fillStyle = '#A9502F'; ctx.fill(); }
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
   // 影區名稱一直顯示；名稱旁的小太陽圖示屬答案，跟著「顯示食的名稱」（§3.1h 第 4 項），
   // 觀察結果關掉時也要藏：它直接畫出從那一區看到的食象（§3.1l E）
   for (const b of m.lbls){
-    if (b.ax !== undefined){ ctx.globalAlpha = 0.7; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; seg(ctx, b.ax, b.ay, b.x, b.y); ctx.globalAlpha = 1; }
     if (pg.name && pg.result){
       drawSun(ctx, b.x, b.y, 5);
       ctx.fillStyle = C.halo; disc(ctx, b.mx, b.my, b.mr); ctx.fill();
     }
     ctx.font = fnt(L, 13); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-    // 字固定在圖示右側：月食時觀察者躺在本影名稱左邊，字往左移就會被人物蓋住
     haloText(ctx, b.t, b.tx, b.y, '#fff');
   }
   // 觀察者與腳下的地平面
@@ -1925,7 +2007,6 @@ function eclipseFg(){
     ctx.font = fnt(L, 12); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.fillText('看得到月亮', m.fig.lx, m.fig.ly);
   }
-  if (pg.incl) drawInclination(ctx, L);
   drawEclipseInset(ctx, L, pg, m);
   placeEclHint(L, m);
 }
@@ -1936,7 +2017,7 @@ function drawEclipseInset(ctx, L, pg, m){
   ctx.fillStyle = '#fff'; ctx.strokeStyle = '#E2E5EA'; ctx.lineWidth = 1;
   ctx.beginPath(); roundRectPath(ctx, 0, 0, INSET.w, INSET.h, 8); ctx.fill(); ctx.stroke();
   ctx.font = fnt(L, 12); ctx.fillStyle = '#445062'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.fillText(m.solar ? '觀察者看到的天空' : '觀察者看到的月亮', 10, 19);
+  ctx.fillText('觀察者所見', 10, 19);
   ctx.translate(8, 26); ctx.scale(0.92, 0.92);
   ctx.save();
   ctx.beginPath(); roundRectPath(ctx, 0, 0, 200, 126, 4); ctx.clip();
@@ -1944,8 +2025,13 @@ function drawEclipseInset(ctx, L, pg, m){
   ctx.fillStyle = v.ground; ctx.fillRect(0, 112, 200, 14);
   if (pg.result){
     if (m.solar){
-      drawSun(ctx, 100, 58, VSUN);
-      ctx.save(); disc(ctx, 100, 58, VSUN); ctx.clip();
+      // 日冕跟天空一起隨遮蔽比例變暗（同一個 dk），日全食時才整圈亮出來；
+      // 月球蓋得住日冕，所以裁切範圍是「太陽＋日冕」而不只是圓盤（PROJECT_PLAN §3.1n 第 11 項）
+      const corona = m.type === 'total' ? 1 : 1 - m.dk, lw = Math.max(0.8, VSUN * 0.07);
+      ctx.lineJoin = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = C.sunInk;
+      ctx.globalAlpha = corona; sunCoronaPath(ctx, 100, 58, VSUN); ctx.fillStyle = C.corona; ctx.fill(); ctx.stroke();
+      ctx.globalAlpha = 1; disc(ctx, 100, 58, VSUN); ctx.fillStyle = C.sunFill; ctx.fill(); ctx.stroke();
+      ctx.save(); sunCoronaPath(ctx, 100, 58, VSUN); ctx.clip();
       ctx.fillStyle = '#141A24'; disc(ctx, 100, v.my, v.moonR); ctx.fill();
       ctx.restore();
       // 被太陽照不到的月球看不見，只畫虛線輪廓提示位置（§3.1h 第 8 項）
@@ -1961,13 +2047,20 @@ function drawEclipseInset(ctx, L, pg, m){
       ctx.beginPath(); ctx.ellipse(108, 55, 7, 5, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#CFCBC0'; ctx.beginPath(); ctx.ellipse(98, 69, 6, 4, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = `rgba(0,0,0,${v.dim})`; disc(ctx, 100, 58, 40); ctx.fill();
-      // 本影圓內的月面塗紅銅色，月偏食時看得到一道圓弧
-      ctx.fillStyle = 'rgba(142,67,38,.92)'; disc(ctx, 100, v.uy, v.uR); ctx.fill();
+      // 月偏食時本影裡的月面是黑的、看得到一道圓弧；整顆進入本影才變紅棕色（PROJECT_PLAN §3.1n 第 12 項）
+      ctx.fillStyle = m.type === 'ltotal' ? 'rgba(142,67,38,.92)' : 'rgba(10,12,16,.94)'; disc(ctx, 100, v.uy, v.uR); ctx.fill();
       ctx.restore();
       ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 200, 112); ctx.clip();
       ctx.strokeStyle = '#C9D1DD'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
       disc(ctx, 100, v.uy, v.uR); ctx.stroke(); ctx.setLineDash([]);
       ctx.restore();
+      // 虛線圓的名稱：寫在圓裡、月球上方或下方，圓移出小窗就不寫（PROJECT_PLAN §3.1v 第 9 項）
+      // 寫在上方時偏右：左上角是食的名稱
+      const below = v.uy >= 34, ty = below ? 100 : 14;
+      if (Math.abs(ty - v.uy) < v.uR - 14){
+        ctx.font = fnt(L, 11); ctx.fillStyle = '#C9D1DD'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('地球的影子', below ? 100 : 118, ty);
+      }
     }
     if (pg.name){
       ctx.font = fnt(L, 15); ctx.fillStyle = v.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -1975,91 +2068,48 @@ function drawEclipseInset(ctx, L, pg, m){
     }
   } else {
     ctx.font = fnt(L, 13); ctx.fillStyle = '#E6ECF5'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('觀察結果已隱藏', 100, 58);
+    ctx.fillText('答案已隱藏', 100, 58);
   }
   ctx.restore();
-  ctx.restore();
-}
-// 白道傾斜側視小窗：靜態示意（PROJECT_PLAN §3.1 Q6）
-function drawInclination(ctx, L){
-  ctx.fillStyle = '#0F1621'; ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1;
-  ctx.beginPath(); roundRectPath(ctx, 10, 368, 440, 164, 8); ctx.fill(); ctx.stroke();
-  const k = Math.min(432 / 480, 156 / 190);
-  ctx.save();
-  ctx.translate(14 + (432 - 480 * k) / 2, 372); ctx.scale(k, k);
-  const t = (s, x, y, c, w = 400, sz = 14.5, al = 'left') => { ctx.font = fnt(L, sz, w); ctx.fillStyle = c; ctx.textAlign = al; ctx.fillText(s, x, y); };
-  ctx.textBaseline = 'alphabetic';
-  t('白道傾斜・從側面看（夾角約 5°，圖中放大）', 12, 20, '#DDE3EC', 700);
-  for (const [ox, title] of [[0, '大部分的初一、十五'], [242, '在兩個軌道面的交點附近']]){
-    t(title, ox + 12, 44, '#8DB9E6', 700);
-    // 半個太陽貼在小窗左緣
-    ctx.save(); ctx.beginPath(); ctx.rect(ox, 60, 40, 100); ctx.clip(); drawSun(ctx, ox, 110, 17); ctx.restore();
-    ctx.strokeStyle = 'rgba(141,185,230,.7)'; ctx.lineWidth = 1.2; seg(ctx, ox + 24, 110, ox + 232 + (ox ? 2 : 0), 110);
-  }
-  t('黃道面', 26, 128, '#B9C3D2');
-  ctx.fillStyle = 'rgba(0,0,0,.55)'; poly(ctx, [{ x:130, y:103 }, { x:232, y:104.5 }, { x:232, y:115.5 }, { x:130, y:117 }], true); ctx.fill();
-  ctx.fillStyle = 'rgba(0,0,0,.6)'; poly(ctx, [{ x:86, y:120.4 }, { x:176, y:122.8 }, { x:176, y:125.6 }, { x:86, y:128 }], true); ctx.fill();
-  ctx.strokeStyle = '#DDE3EC'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]); seg(ctx, 70, 126, 190, 94); ctx.setLineDash([]);
-  t('白道面', 192, 88, '#DDE3EC');
-  ctx.fillStyle = C.ocean; disc(ctx, 130, 110, 7); ctx.fill();
-  ctx.fillStyle = C.moonLit; disc(ctx, 82, 124.2, 4); ctx.fill(); disc(ctx, 183, 95.8, 4); ctx.fill();
-  t('新月', 82, 146, '#B9C3D2', 400, 14.5, 'center'); t('滿月', 172, 84, '#B9C3D2', 400, 14.5, 'center');
-  t('影子錯開 → 不發生食', 128, 176, '#fff', 700, 15.5, 'center');
-  ctx.strokeStyle = 'rgba(255,255,255,.15)'; seg(ctx, 240, 34, 240, 184);
-  ctx.strokeStyle = '#DDE3EC'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]);
-  ctx.beginPath(); ctx.ellipse(375, 110, 55, 14, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle = C.ocean; disc(ctx, 375, 110, 7); ctx.fill();
-  ctx.fillStyle = C.moonLit; disc(ctx, 320, 110, 4); ctx.fill(); disc(ctx, 430, 110, 4); ctx.fill();
-  ctx.fillStyle = 'rgba(0,0,0,.55)'; poly(ctx, [{ x:375, y:103 }, { x:476, y:104.5 }, { x:476, y:115.5 }, { x:375, y:117 }], true); ctx.fill();
-  ctx.fillStyle = 'rgba(0,0,0,.6)'; poly(ctx, [{ x:324, y:106.4 }, { x:368, y:108.3 }, { x:368, y:111.7 }, { x:324, y:113.6 }], true); ctx.fill();
-  t('新月・交點', 320, 140, '#B9C3D2', 400, 14.5, 'center'); t('滿月・交點', 430, 140, '#B9C3D2', 400, 14.5, 'center');
-  t('白道面', 375, 88, '#DDE3EC', 400, 14.5, 'center');
-  t('影子落到地球、月球 → 發生食', 364, 176, '#fff', 700, 15.5, 'center');
   ctx.restore();
 }
 // 拖曳握把貼在可拖的東西旁（日食拖觀察者、月食拖月球）
 function placeEclHint(L, m){
-  const el = document.getElementById('eclHint');
-  el.style.left = (L.ox + L.s * m.drag.hx) + 'px';
-  el.style.top = (L.oy + L.s * m.drag.hy) + 'px';
+  const put = (el, p) => { el.style.left = (L.ox + L.s * p.hx) + 'px'; el.style.top = (L.oy + L.s * p.hy) + 'px'; };
+  put(document.getElementById('eclHint'), m.drag);
+  const mh = document.getElementById('eclHintMoon');
+  mh.hidden = !m.solar;
+  if (m.solar) put(mh, m.moonDrag);
 }
 
 /* ── 分頁 3 繪製 ── */
 const TIDE = { bg:layer('tideBg'), fg:layer('tideFg'), curve:layer('tideCurve') };
-const tpt = (a, r) => ({ x:TV.cx + r * Math.cos(a * D2R), y:TV.cy - r * Math.sin(a * D2R) });
+// G 是尺寸組：一般俯視圖用 TV、放大地球用 TZ
+const tpt = (a, r, G = TV) => ({ x:G.cx + r * Math.cos(a * D2R), y:G.cy - r * Math.sin(a * D2R) });
 const tdir = a => ({ x:Math.cos(a * D2R), y:-Math.sin(a * D2R) });
+// 海面最高能到的半徑：觀察者站的岸固定在這之上，人不隨潮水升降（§3.1p 第 2 項）
+const tideTop = G => G.re + G.ob + G.ok * (1 + TV.as);
 function tideBg(){
   const L = TIDE.bg; if (!ready(L)) return;
-  const ctx = beginVB(L, 480, 540, C.space);
-  // 太陽方向只用畫布右緣的半個太陽表示，不畫光線：光線箭頭會讓學生以為潮汐是陽光造成的（PROJECT_PLAN §3.1l D）
-  const edgeX = (L.w - L.ox) / L.s;
-  drawSun(ctx, edgeX + 18, TV.cy, 46);
-  ctx.font = fnt(L, 12); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = C.caption;
-  ctx.fillText('從北極上空往下看', 14, 24);
-  orbitRing(ctx, L, TV.cx, TV.cy, TV.ro);
-  spinArrow(ctx, L, TV.cx, TV.cy, TV.re + 40, [204, 236], 239, TV.re + 55, 220);
+  const pg = state.pages[3], G = pg.zoom ? TZ : TV, ctx = beginVB(L, 480, 540, C.space);
+  // 太陽方向只用畫布右緣的半個太陽表示，不畫光線：光線箭頭會讓學生以為潮汐是陽光造成的（PROJECT_PLAN §3.1l D）。
+  // 還沒加入太陽就不畫（§3.1p 第 3 項）
+  if (pg.sun){ const edgeX = (L.w - L.ox) / L.s; drawSun(ctx, edgeX + 18, G.cy, 46); }
+  // 放大時左上角是「回到俯視圖」鈕，標題比照第 1 頁的放大圖改放右上
+  ctx.font = fnt(L, 12); ctx.textAlign = pg.zoom ? 'right' : 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = C.caption;
+  ctx.fillText(pg.zoom ? '地球放大' : '北極上空俯視', pg.zoom ? 466 : 14, 24);
+  if (!pg.zoom) orbitRing(ctx, G.cx, G.cy, G.ro);
+  arcArrow(ctx, G.cx, G.cy, tideTop(G) + 10, 204, 239, C.motion);
 }
-function ringPath(rf){
+function ringPath(rf, G){
   const p = [];
-  for (let a = 0; a < 360; a += 3) p.push(tpt(a, rf(a)));
+  for (let a = 0; a < 360; a += 3) p.push(tpt(a, rf(a), G));
   return p;
 }
-// 箭頭：桿止於三角形底邊（DEV_SPEC 6.5）。實線墊深色底，虛線是「搬過去的地心引力」
-function tideArrow(ctx, P, u, len, c, dashed, op = 1){
-  const hl = Math.min(10, len * 0.65), tip = { x:P.x + u.x * len, y:P.y + u.y * len }, b = { x:tip.x - u.x * hl, y:tip.y - u.y * hl }, n = { x:-u.y, y:u.x };
-  ctx.globalAlpha = op; ctx.lineCap = 'round';
-  if (!dashed){ ctx.strokeStyle = C.halo; ctx.lineWidth = 7; seg(ctx, P.x, P.y, b.x, b.y); }
-  ctx.lineCap = 'butt';
-  ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.setLineDash(dashed ? [5, 3] : []); seg(ctx, P.x, P.y, b.x, b.y); ctx.setLineDash([]);
-  poly(ctx, [tip, { x:b.x + n.x * 5.5, y:b.y + n.y * 5.5 }, { x:b.x - n.x * 5.5, y:b.y - n.y * 5.5 }], true);
-  ctx.fillStyle = dashed ? C.space : c; ctx.fill();
-  ctx.strokeStyle = dashed ? c : C.halo; ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.stroke();
-  ctx.globalAlpha = 1;
-}
-function tideLabel(ctx, P, v, dist, t, c){
-  const x = clamp(P.x + v.x * dist, 8, 472), y = P.y + v.y * dist + (Math.abs(v.x) > 0.45 ? 4 : v.y > 0 ? 11 : -3);
-  ctx.textAlign = v.x > 0.45 ? 'left' : v.x < -0.45 ? 'right' : 'center';
-  haloText(ctx, t, x, y, c || '#fff');
+// 引潮力箭頭：照 vecArrow 的規範畫法；太陽那組短到放不下 9px 的頭時，頭跟著等比縮小
+function tideArrow(ctx, P, u, len, c){
+  const tipH = Math.min(9, len * 0.7);
+  vecArrow(ctx, P, { x:P.x + u.x * len, y:P.y + u.y * len }, c, 3, tipH, tipH * 0.61);
 }
 function tideFg(){
   const pg = state.pages[3];
@@ -2068,97 +2118,80 @@ function tideFg(){
 function tideCenter(pg){
   const L = TIDE.fg; if (!ready(L)) return;
   const ctx = beginVB(L, 480, 540, null);
-  const T = pg.T, thM = tideThM(T), thO = tideThO(T), hP = tideAt(T);
-  const M = tpt(thM, TV.ro), u = tdir(thM), p = { x:-u.y, y:u.x }, Cc = { x:TV.cx, y:TV.cy };
-  const rC = a => TV.re + TV.ob + TV.ok * tideH(a, thM);
+  const G = pg.zoom ? TZ : TV, sun = pg.sun, k = pg.zoom ? 1.6 : 1;
+  const T = pg.T, thM = tideThM(T), thO = tideThO(T), hP = tideAt(T, sun);
+  const M = tpt(thM, G.ro, G), u = tdir(thM);
+  const rC = a => G.re + G.ob + G.ok * tideH(a, thM, sun);
   // 理想化的全球海洋：海水厚度＝基本厚度＋隆起
-  const edge = ringPath(rC);
+  const edge = ringPath(rC, G);
   ctx.beginPath();
   edge.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath();
-  ctx.moveTo(TV.cx + TV.re, TV.cy); ctx.arc(TV.cx, TV.cy, TV.re, 0, Math.PI * 2, true);
-  // 第 1、2 步淡化海水，讓箭頭是主角；第 3 步把海水加亮，讓潮汐作用的箭頭和兩邊的隆起對上（§3.1l F）
-  const step3 = pg.tide && pg.step === 3;
-  ctx.globalAlpha = pg.tide && !step3 ? 0.14 : step3 ? 0.55 : 0.4; ctx.fillStyle = C.sea; ctx.fill('evenodd'); ctx.globalAlpha = 1;
-  drawEarthTop(ctx, TV.cx, TV.cy, TV.re, thO, 0);
-  ctx.strokeStyle = step3 ? '#BFDDFE' : C.sea; ctx.lineWidth = step3 ? 3 : 1.8; ctx.lineJoin = 'round'; poly(ctx, edge, true); ctx.stroke();
-  if (pg.split){
-    ctx.strokeStyle = C.moonLit; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
-    poly(ctx, ringPath(a => TV.re + TV.ob + TV.ok * tideHm(a, thM)), true); ctx.stroke();
-    ctx.strokeStyle = C.sunlight; ctx.setLineDash([2, 3]);
-    poly(ctx, ringPath(a => TV.re + TV.ob + TV.ok * tideHs(a)), true); ctx.stroke();
-    ctx.setLineDash([]);
+  ctx.moveTo(G.cx + G.re, G.cy); ctx.arc(G.cx, G.cy, G.re, 0, Math.PI * 2, true);
+  ctx.globalAlpha = 0.45; ctx.fillStyle = C.sea; ctx.fill('evenodd'); ctx.globalAlpha = 1;
+  drawEarthTop(ctx, G.cx, G.cy, G.re, thO, 0);
+  ctx.strokeStyle = C.sea; ctx.lineWidth = pg.zoom ? 2.5 : 1.8; ctx.lineJoin = 'round'; poly(ctx, edge, true); ctx.stroke();
+  // 觀察者站在一小塊岸上，岸頂高過最高潮，人不跟著潮水升降；海水厚度柱貼在岸邊（§3.1p 第 2 項）
+  const top = tideTop(G) + 1, w = pg.zoom ? 3 : 7, aCol = thO + w + (pg.zoom ? 2.5 : 5);
+  const shore = [tpt(thO - w, G.re, G), tpt(thO - w, top, G), tpt(thO + w, top, G), tpt(thO + w, G.re, G)];
+  ctx.fillStyle = C.land; ctx.strokeStyle = C.landBd; ctx.lineWidth = 1; poly(ctx, shore, true); ctx.fill(); ctx.stroke();
+  const b1 = tpt(aCol, G.re, G), b2 = tpt(aCol, G.re + G.ob + G.ok * hP, G);
+  ctx.strokeStyle = C.halo; ctx.lineWidth = 3 + 3 * k; seg(ctx, b1.x, b1.y, b2.x, b2.y);
+  ctx.strokeStyle = C.sea; ctx.lineWidth = 2 + 2 * k; seg(ctx, b1.x, b1.y, b2.x, b2.y);
+  // 點海水柱可切換「對應標示」：柱頂、右側曲線的此刻點、海面卡一起亮起（§3.1q A）
+  TIDE.col = { b1, b2, r:8 * k };
+  if (pg.link && pg.result){
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; disc(ctx, b2.x, b2.y, 7 * k); ctx.stroke();
+    ctx.strokeStyle = '#2A6FDB'; ctx.lineWidth = 2.5; ctx.stroke();
   }
-  // 觀察者腳下的海水厚度（刻度柱）
-  const b1 = tpt(thO, TV.re), b2 = tpt(thO, TV.re + TV.ob + TV.ok * hP);
-  ctx.strokeStyle = C.halo; ctx.lineWidth = 7; seg(ctx, b1.x, b1.y, b2.x, b2.y);
-  ctx.strokeStyle = C.sea; ctx.lineWidth = 4; seg(ctx, b1.x, b1.y, b2.x, b2.y);
-  // 觀察者站在取樣那條經線的海面上，腳下就是刻度柱：人物、刻度柱、右側曲線取同一點（PROJECT_PLAN §3.1l 衝突 #13）
-  const P = b2;
-  ctx.save(); ctx.translate(P.x, P.y); ctx.rotate((90 - thO) * D2R);
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; seg(ctx, -11, 0, 11, 0);
+  const P = tpt(thO, top, G);
+  ctx.save(); ctx.translate(P.x, P.y); ctx.rotate((90 - thO) * D2R); ctx.scale(0.8 * k, 0.8 * k);
   drawObserver(ctx);
   ctx.restore();
-  drawMoonBody(ctx, M.x, M.y, TV.rm, 0);
-  ctx.font = fnt(L, 12); ctx.textBaseline = 'alphabetic';
-  if (pg.split){
-    const a1 = thM + 32, a2 = thM + 212, a3 = thM + 148;
-    tideLabel(ctx, Cc, tdir(a1), TV.re + TV.ob + TV.ok * tideHm(a1, thM) + 10, '月球造成的隆起', C.caption);
-    tideLabel(ctx, Cc, tdir(a2), TV.re + TV.ob + TV.ok * tideHs(a2) + 10, '太陽造成的隆起', C.sunlight);
-    tideLabel(ctx, Cc, tdir(a3), rC(a3) + 10, '兩者合成', C.sea);
-  } else if (!pg.tide){
-    // 合成隆起的長軸
-    const del = 0.5 * Math.atan2(Math.sin(2 * thM * D2R), Math.cos(2 * thM * D2R) + TV.as) / D2R;
-    const aL = Math.abs(n180(del - thM)) > Math.abs(n180(del + 180 - thM)) ? del : del + 180;
-    tideLabel(ctx, Cc, tdir(aL), rC(aL) + 10, '海水隆起', '#BFDDFE');
-    tideLabel(ctx, Cc, tdir(aL + 90), rC(aL + 90) + 10, '海水', '#BFDDFE');
-  }
+  drawMoonBody(ctx, M.x, M.y, G.rm, 0);
+  // 只畫日月合成後的海水；「各自造成的隆起」已移除（PROJECT_PLAN §3.1q 衝突 #18）
+  // 引潮力只標示、不解釋成因：月球、太陽各一組，共用「顯示引潮力」（§3.1p 第 3 項）。
+  // 太陽的一組照模型比例畫成月球的 0.46 倍，並往旁邊錯開，朔望時兩組才不會疊成一支
   if (pg.tide){
-    const N = { x:TV.cx + u.x * TV.re, y:TV.cy + u.y * TV.re }, F = { x:TV.cx - u.x * TV.re, y:TV.cy - u.y * TV.re };
-    const S1 = { x:TV.cx + p.x * TV.re, y:TV.cy + p.y * TV.re }, S2 = { x:TV.cx - p.x * TV.re, y:TV.cy - p.y * TV.re };
-    const toM = Q => { const dx = M.x - Q.x, dy = M.y - Q.y, Lh = Math.hypot(dx, dy); return { x:dx / Lh, y:dy / Lh }; };
-    const LC = 38, g1 = [[N, u, 64], [F, u, 12], [S1, toM(S1), LC], [S2, toM(S2), LC]];
-    if (pg.step === 1){ g1.forEach(([Q, d, len]) => tideArrow(ctx, Q, d, len, C.pull, false)); tideArrow(ctx, Cc, u, LC, C.pull, false); }
-    if (pg.step === 2){
-      g1.forEach(([Q, d, len]) => tideArrow(ctx, Q, d, len, C.pull, false, 0.35));
-      [N, F, S1, S2].forEach(Q => tideArrow(ctx, { x:Q.x - p.x * 7, y:Q.y - p.y * 7 }, u, LC, C.pull, true));
-      tideArrow(ctx, Cc, u, LC, C.pull, false);
+    // 顏色跟月球、太陽本身一樣（PROJECT_PLAN §3.1r 第 6 項）
+    const sets = [{ d:u, c:C.moonLit, f:1, o:0 }];
+    if (sun) sets.push({ d:{ x:1, y:0 }, c:C.sunFill, f:TV.as, o:5 * k });
+    for (const s of sets){
+      const q = { x:-s.d.y, y:s.d.x }, R = G.re + G.ob * 0.5;
+      const at = (dx, dy) => ({ x:G.cx + dx * R + q.x * s.o, y:G.cy + dy * R + q.y * s.o });
+      const big = 24 * k * s.f, small = 12 * k * s.f;
+      tideArrow(ctx, at(s.d.x, s.d.y), s.d, big, s.c);
+      tideArrow(ctx, at(-s.d.x, -s.d.y), { x:-s.d.x, y:-s.d.y }, big, s.c);
+      tideArrow(ctx, at(q.x, q.y), { x:-q.x, y:-q.y }, small, s.c);
+      tideArrow(ctx, at(-q.x, -q.y), q, small, s.c);
     }
-    if (pg.step === 3){
-      tideArrow(ctx, N, u, 26, C.tidal, false); tideArrow(ctx, F, { x:-u.x, y:-u.y }, 26, C.tidal, false);
-      tideArrow(ctx, S1, { x:-p.x, y:-p.y }, 13, C.tidal, false); tideArrow(ctx, S2, p, 13, C.tidal, false);
-    }
-    ctx.fillStyle = '#fff'; ctx.strokeStyle = C.halo; ctx.lineWidth = 1.2;
-    for (const Q of [N, F, S1, S2, Cc]){ disc(ctx, Q.x, Q.y, 3.5); ctx.fill(); ctx.stroke(); }
-    ctx.font = fnt(L, 12);
-    tideLabel(ctx, N, p, 15, '面向月球'); tideLabel(ctx, F, p, 15, '背向月球');
-    tideLabel(ctx, S1, p, 15, '側面'); tideLabel(ctx, S2, { x:-p.x, y:-p.y }, 15, '側面');
-    tideLabel(ctx, Cc, p, 14, pg.step === 2 ? '地心受到的引力' : '地心');
+    // 圖例放在左下角
+    ctx.font = fnt(L, 12); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    sets.forEach((s, i) => {
+      const y = 522 - (sets.length - 1 - i) * 22;
+      tideArrow(ctx, { x:16, y }, { x:1, y:0 }, 22, s.c);
+      haloText(ctx, i ? '太陽' : '月球', 46, y + 1, '#fff');
+    });
   }
 }
 function tideCurve(pg){
   const L = TIDE.curve; if (!ready(L)) return;
   const ctx = beginVB(L, 460, 400, null);
-  const T = pg.T, t0 = T - TC.span, X = t => TC.x0 + (t - t0) / TC.span * (TC.x1 - TC.x0), Y = TC.y, hP = tideAt(T);
+  const T = pg.T, t0 = T - TC.span, X = t => TC.x0 + (t - t0) / TC.span * (TC.x1 - TC.x0), Y = TC.y, hP = tideAt(T, pg.sun);
   ctx.font = fnt(L, 12); ctx.fillStyle = '#445062'; ctx.textBaseline = 'alphabetic';
-  // 標題貼頂，下面 y=31 那一排留給大潮、小潮名稱
-  ctx.textAlign = 'left'; ctx.fillText('相對海面高度', TC.x0, 13);
   ctx.textAlign = 'center'; ctx.fillText('此刻', TC.gx + TC.gw / 2, 13);
-  // 縱軸只畫格線與高低，不標數值（PROJECT_PLAN §4.3）
-  ctx.lineWidth = 1;
-  for (const h of [1.6, 0.8, 0, -0.8, -1.6]){ ctx.strokeStyle = h === 0 ? '#A6AEBA' : '#D5DAE1'; seg(ctx, TC.x0, Y(h), TC.x1, Y(h)); }
-  ctx.strokeStyle = '#A6AEBA'; ctx.setLineDash([3, 3]);
+  // 縱軸只寫高低，不標數值也不畫橫格線（PROJECT_PLAN §4.3、§3.1t 第 13 項）
+  ctx.lineWidth = 1; ctx.strokeStyle = '#A6AEBA'; ctx.setLineDash([3, 3]);
   for (let k = Math.ceil(t0); k <= T; k++) if (k > t0) seg(ctx, X(k), 36, X(k), 356);
   ctx.setLineDash([]);
   ctx.textAlign = 'right'; ctx.fillText('高', TC.x0 - 6, 44); ctx.fillText('低', TC.x0 - 6, 354);
-  // 刻度柱在圖的右側，此刻的點固定貼在圖的右緣（§3.1j 第 3 項）
+  // 此刻的水位柱在圖的右側，此刻的點固定貼在圖的右緣（§3.1j 第 3 項）
   ctx.fillStyle = '#fff'; ctx.strokeStyle = '#5F6B7E'; ctx.lineWidth = 2;
   ctx.beginPath(); roundRectPath(ctx, TC.gx, 36, TC.gw, 320, 4); ctx.fill(); ctx.stroke();
-  [1.6, 1.2, 0.8, 0.4, 0, -0.4, -0.8, -1.2, -1.6].forEach((h, i) => seg(ctx, TC.gx, Y(h), TC.gx + (i % 2 ? 8 : 16), Y(h)));
   if (pg.result){
     ctx.fillStyle = C.sea; ctx.fillRect(TC.gx + 1, Y(hP), TC.gw - 2, 355 - Y(hP));
     ctx.strokeStyle = '#2A6FDB'; ctx.lineWidth = 2; seg(ctx, TC.gx + 1, Y(hP), TC.gx + TC.gw - 1, Y(hP));
     const samp = [];
-    for (let i = 0; i <= 192; i++){ const t = t0 + i / 96; samp.push({ t, h:tideAt(t) }); }
+    for (let i = 0; i <= 192; i++){ const t = t0 + i / 96; samp.push({ t, h:tideAt(t, pg.sun) }); }
     // 潮差：最近 24 小時的最高與最低
     const recent = samp.filter(q => q.t >= T - 1).map(q => q.h), tmax = Math.max(...recent), tmin = Math.min(...recent);
     const bx = TC.gx + TC.gw;
@@ -2185,36 +2218,34 @@ function tideCurve(pg){
     seg(ctx, TC.x1, Y(hP), TC.gx, Y(hP)); ctx.setLineDash([]); ctx.globalAlpha = 1;
     ctx.fillStyle = '#2A6FDB'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
     disc(ctx, TC.x1, Y(hP), 6.5); ctx.fill(); ctx.stroke();
-    if (pg.name){
-      ctx.font = fnt(L, 13);
-      for (const d of tideDays(T, t0)){
-        if (d.w < 36) continue;
-        const a = tideAmp(d.mid);
-        if (a >= 1.3 || a <= 0.7) haloText(ctx, a >= 1.3 ? '大潮' : '小潮', X(d.mid), 31, '#1C2433', '#fff', 4);
-      }
+    if (pg.link){
+      ctx.strokeStyle = '#2A6FDB'; ctx.lineWidth = 2.5; disc(ctx, TC.x1, Y(hP), 12); ctx.stroke();
+      ctx.font = fnt(L, 12); ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      haloText(ctx, '觀察者這裡', TC.x1 - 16, Y(hP) + (hP > 1.2 ? 18 : -18), '#1E57B0', '#fff');
     }
   }
   ctx.strokeStyle = '#7A8496'; ctx.lineWidth = 2;
   seg(ctx, TC.x0, 36, TC.x0, 356); seg(ctx, TC.x0, 356, TC.x1, 356);
   ctx.font = fnt(L, 11.5, 400); ctx.fillStyle = '#445062'; ctx.textAlign = 'center'; ctx.lineWidth = 1.5;
+  // 畫布小、字放大時每 6 小時一個字會擠在一起：放不下就只寫 06:00、18:00（間隔仍一樣），刻度線照畫
+  const roomy = X(t0 + 0.25) - X(t0) >= ctx.measureText('00:00').width + 8;
   for (let k = Math.floor(t0); k <= T; k++){
     for (const h of [6, 12, 18]){
-      // 太靠近兩端的刻度不標：左端會黏上「時刻」，右端是此刻的點
+      // 太靠近兩端的刻度不標：左端會黏上縱軸，右端是此刻的點
       const t = k + h / 24; if (X(t) < TC.x0 + 20 || X(t) > TC.x1 - 6) continue;
-      seg(ctx, X(t), 356, X(t), 362); ctx.fillText(String(h).padStart(2, '0') + ':00', X(t), 375);
+      seg(ctx, X(t), 356, X(t), 362);
+      if (roomy || h !== 12) ctx.fillText(String(h).padStart(2, '0') + ':00', X(t), 375);
     }
   }
   ctx.font = fnt(L, 13);
   for (const d of tideDays(T, t0)){
     if (d.w < 60) continue;
     ctx.fillStyle = d.today ? '#1C2433' : '#67717F';
-    ctx.fillText(lunarName(d.k + 1) + (d.today ? '（今天）' : ''), X(d.mid), 394);
+    // 今天是哪天寫在日期卡，這裡只用深色區分（PROJECT_PLAN §3.1o 第 6 項）
+    ctx.fillText(lunarName(d.k + 1), X(d.mid), 394);
   }
-  // 刻度已寫成 06:00，單位「(時)」不再需要；軸左只寫「時刻」，寫全會撞到第一個刻度
-  ctx.font = fnt(L, 12, 400); ctx.fillStyle = '#67717F'; ctx.textAlign = 'right';
-  ctx.fillText('時刻', TC.x0 - 4, 375);
 }
-// 視窗內每一天的可見段：給日期標籤與大潮小潮名稱用
+// 視窗內每一天的可見段：給日期標籤用
 function tideDays(T, t0){
   const out = [], X = t => (t - t0) / TC.span * (TC.x1 - TC.x0);
   for (let k = Math.floor(t0); k <= Math.floor(T); k++){
@@ -2317,6 +2348,19 @@ class DateWheel{
     const f = Math.floor(this.v), n = this.n;
     this.snapTo(f + wrap(day - f + n / 2, n) - n / 2);
   }
+  // 放掉所有進行中的動作：不停的話，重設後 rAF 還會繼續把舊日期寫回去
+  cancel(){
+    cancelAnimationFrame(this.raf); clearTimeout(this.wheelT);
+    this.raf = 0; this.anim = this.drag = this.hold = null; this.wheeling = false;
+    this.el.classList.remove('drag');
+  }
+  // 切頁：直接停在正要轉到的那一天，不留在半路
+  settle(){
+    if (!this.busy) return;
+    const day = Math.floor(this.anim ? this.anim.to : this.v);
+    this.cancel();
+    this.onDay(wrap(day, this.n));
+  }
   startHold(dir){ this.hold = { dir, t:0 }; this.snapTo(Math.floor(this.v) + dir); }
   stopHold(){
     if (!this.hold) return;
@@ -2357,40 +2401,71 @@ class DateWheel{
     this.wheeling = true; this.kick(); clearTimeout(this.wheelT);
     this.wheelT = setTimeout(() => { this.wheeling = false; this.snapTo(Math.floor(this.v)); }, 140);
   }
+  // 方案 H4（PROJECT_PLAN §3.1o 第 1 項）：刻度從上緣往下長、指針短短一截，日期與月份字排在下排
   render(){
     const { ctx, W, H, v } = this; if (!W) return;
-    const cx = W / 2, p = this.px, base = H - 8 * U, half = Math.ceil(cx / p) + 2, f = Math.floor(v);
+    const cx = W / 2, p = this.px, top = 4 * U, half = Math.ceil(cx / p) + 2, f = Math.floor(v), low = H - 6 * U;
     ctx.clearRect(0, 0, W, H);
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     for (let i = f - half; i <= f + half; i++){
       const x = cx + (i + 0.5 - v) * p, L = this.lab(i);
       ctx.strokeStyle = L.major ? WC['--c-text-2'] : WC['--c-bd-ctl']; ctx.lineWidth = L.major ? 1.5 : 1;
-      ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x, base - (L.major ? 22 : L.mid ? 13 : 7) * U); ctx.stroke();
-      // 刻度字落在指針上就略過：指針會穿過字，日期已寫在指針上方
-      if (L.tick && Math.abs(x - cx) > 16 * U){ ctx.font = `700 ${11.5 * U}px ${FONT_STACK}`; ctx.fillStyle = WC['--c-text-2']; ctx.fillText(L.tick, x, base - 27 * U); }
+      ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, top + (L.major ? 16 : L.mid ? 10 : 5) * U); ctx.stroke();
+      // 刻度字和日期在同一排：靠近中央的讓給日期
+      if (L.tick && Math.abs(x - cx) > 44 * U){ ctx.font = `700 ${11 * U}px ${FONT_STACK}`; ctx.fillStyle = WC['--c-text-2']; ctx.fillText(L.tick, x, low - U); }
     }
-    ctx.strokeStyle = WC['--c-bd']; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(0, base + 0.5); ctx.lineTo(W, base + 0.5); ctx.stroke();
     // 兩端淡出，暗示沒有頭尾
     const g = ctx.createLinearGradient(0, 0, W, 0), s = WC['--c-surface'];
     g.addColorStop(0, s); g.addColorStop(0.14, 'rgba(255,255,255,0)'); g.addColorStop(0.86, 'rgba(255,255,255,0)'); g.addColorStop(1, s);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     const full = this.lab(f).full;
     ctx.font = `700 ${14 * U}px ${FONT_STACK}`;
-    const tw = ctx.measureText(full).width + 16 * U;
-    ctx.fillStyle = s; ctx.fillRect(cx - tw / 2, 0, tw, 22 * U);
-    ctx.fillStyle = WC['--c-primary-dark']; ctx.fillText(full, cx, 16 * U);
+    const tw = ctx.measureText(full).width + 12 * U;
+    ctx.fillStyle = s; ctx.fillRect(cx - tw / 2, 20 * U, tw, H - 20 * U);
+    ctx.fillStyle = WC['--c-primary-dark']; ctx.fillText(full, cx, low);
     ctx.strokeStyle = WC['--c-primary']; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.moveTo(cx, 26 * U); ctx.lineTo(cx, base + 3); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx - 6 * U, 22 * U); ctx.lineTo(cx + 6 * U, 22 * U); ctx.lineTo(cx, 29 * U); ctx.closePath();
-    ctx.fillStyle = WC['--c-primary']; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, 21 * U); ctx.stroke();
     this.el.setAttribute('aria-valuetext', full);
   }
 }
 
-/* ── 抽屜：依目前分頁換速度檔位、時間軸範圍與讀數 ── */
+/* ── 抽屜：依目前分頁換速度檔位與時間軸範圍。日期時刻改寫在右欄資訊卡（PROJECT_PLAN §3.1o 第 6 項） ── */
 const $ = id => document.getElementById(id);
-const elTimeline = $('timeline'), elRdDate = $('rdDate'), elRdTime = $('rdTime');
+const elTimeline = $('timeline');
+// 每幀都會呼叫：字沒變就不寫，避免每幀重排
+function setText(id, s, off){
+  const el = $(id);
+  if (el.textContent !== s) el.textContent = s;
+  if (off !== undefined) el.classList.toggle('off', off);
+}
+// 晝夜關係：晝長與 12 小時差不到 1 分鐘才算等長
+function dayRelation({ H0, horizon }){
+  if (horizon) return '太陽在地平線附近';
+  if (H0 >= Math.PI) return '永晝';
+  if (H0 <= 0) return '永夜';
+  const diff = 2 * H0 / D2R / 15 - 12;
+  return Math.abs(diff) < 1 / 60 ? '晝夜等長' : diff > 0 ? '晝長夜短' : '晝短夜長';
+}
+// 海面：離最近的極值 20 分鐘內算滿潮／乾潮，其餘看漲退；另找下一次滿潮（5 分鐘取樣、拋物線內插）
+function tideState(T, sun){
+  const at = t => tideAt(t, sun), step = 5 / 1440, slope = t => at(t + 1 / 2880) - at(t - 1 / 2880);
+  const near = 20 / 1440;
+  let state = slope(T) > 0 ? '漲潮中' : '退潮中';
+  for (const t of [T - near, T]){
+    const s0 = slope(t), s1 = slope(t + near);
+    if (s0 > 0 && s1 <= 0) state = '滿潮';
+    if (s0 < 0 && s1 >= 0) state = '乾潮';
+  }
+  // 剛過滿潮的那幾分鐘不要再報同一個滿潮
+  let next = null;
+  for (let t = T + near; t < T + 1.2; t += step){
+    if (slope(t) > 0 && slope(t + step) <= 0){
+      const a = at(t - step), b = at(t), c = at(t + step), den = a - 2 * b + c;
+      next = t + (den !== 0 ? 0.5 * (a - c) / den * step : 0); break;
+    }
+  }
+  return { state, next };
+}
 function refreshFill(el){
   const pct = (el.value - el.min) / (el.max - el.min) * 100;
   el.style.setProperty('--fill', pct + '%');
@@ -2419,38 +2494,123 @@ function syncDrawer(){
     // 日月食頁不標任何時間（PROJECT_PLAN §4.7）
     elTimeline.min = cfg.min; elTimeline.max = cfg.max;
   }
-  $('readout').hidden = cfg.fmt === 'none';
-  syncClock();
+  syncClock(); syncMarks();
 }
-// 每幀呼叫：只寫有變的字，避免每幀重排；換日時才同步左欄的日期控制項
+/* 時間軸上的重要時刻標記（PROJECT_PLAN §3.1q E）。時刻都由畫面用的同一個模型算出；
+   屬觀察結果，跟著「顯示答案」。日月食頁不寫字（§4.7），說明只放在 title／aria-label */
+function timeMarks(i, pg){
+  const out = [], day = Math.floor(pg.T);
+  if (i === 0){
+    const m = seasonsModel(pg), H0h = m.H0 / D2R / 15;
+    if (m.horizon) return out;
+    if (m.H0 > 0 && m.H0 < Math.PI) out.push({ t:12 - H0h, l:'日出 ' + hhmm(12 - H0h), c:C.day });
+    if (m.H0 > 0) out.push({ t:12, l:'正午 12:00', c:C.noon });
+    if (m.H0 > 0 && m.H0 < Math.PI) out.push({ t:12 + H0h, l:'日落 ' + hhmm(12 + H0h), c:C.day });
+  } else if (i === 1){
+    for (const s of moonBand(day)){
+      if (s.rise) out.push({ t:s.a, l:'月出 ' + hhmm(s.a), c:C.moonUp });
+      if (s.set) out.push({ t:s.b, l:'月落 ' + hhmm(s.b), c:C.moonUp });
+    }
+    // 月亮最高：月球與觀察者正上方的夾角最小、而且在地平線上
+    let best = null;
+    for (let k = 0; k <= 288; k++){
+      const h = k / 12, d = Math.abs(n180((day + h / 24) / LUNAR_DAYS * 360 - (h - 12) * 15));
+      if (d < 90 && (!best || d < best.d)) best = { h, d };
+    }
+    if (best) out.push({ t:best.h, l:'月亮最高 ' + hhmm(best.h), c:C.moonUp });
+  } else if (i === 2){
+    // 月食從進入本影算起：半影月食肉眼幾乎看不出來，而且整段 ±3 小時都在半影裡
+    const none = pg.mode === 'solar' ? ['none'] : ['lnone', 'lpen'];
+    let first = null, last = null, max = null;
+    for (let t = -3; t <= 3.0001; t += 0.02){
+      const m = eclipseModel({ ...pg, T:t });
+      if (none.includes(m.type)) continue;
+      if (first === null) first = t;
+      last = t;
+      const score = pg.mode === 'solar' ? m.dk : -Math.abs(t);
+      if (!max || score > max.s) max = { t, s:score };
+    }
+    if (first !== null){
+      if (first > -2.99) out.push({ t:first, l:'開始遮蔽', c:C.space });
+      out.push({ t:max.t, l:'遮蔽最大', c:C.space });
+      if (last < 2.99) out.push({ t:last, l:'結束遮蔽', c:C.space });
+    }
+  } else if (i === 3){
+    const at = h => tideAt(day + h / 24, pg.sun);
+    for (let k = 1; k < 288; k++){
+      const h = k / 12, a = at(h - 1 / 12), b = at(h), c = at(h + 1 / 12);
+      if (b > a && b >= c) out.push({ t:h, l:'滿潮 ' + hhmm(h), c:'#2A6FDB' });
+      if (b < a && b <= c) out.push({ t:h, l:'乾潮 ' + hhmm(h), c:'#67717F' });
+    }
+  }
+  return out;
+}
+function syncMarks(){
+  const i = state.screen, cfg = PAGES[i], pg = state.pages[i], box = $('tlMarks');
+  box.textContent = '';
+  if (!pg.result) return;
+  const lo = cfg.kind === 'day' ? 0 : cfg.min, hi = cfg.kind === 'day' ? 24 : cfg.max;
+  for (const mk of timeMarks(i, pg)){
+    const b = document.createElement('button'), f = (mk.t - lo) / (hi - lo);
+    b.className = 'tl-mark'; b.title = mk.l; b.setAttribute('aria-label', '跳到' + mk.l);
+    b.style.left = `calc(12px + (100% - 24px) * ${f})`; b.style.color = mk.c;
+    b.innerHTML = '<i class="fa-solid fa-caret-down"></i>';
+    b.addEventListener('click', () => {
+      pg.T = cfg.kind === 'day' ? Math.floor(pg.T) + Math.min(mk.t, 23.99) / 24 : mk.t;
+      syncClock(); renderActive();
+    });
+    box.append(b);
+  }
+}
+// 每幀呼叫：換日時才同步左欄的日期控制項
 const lastDay = [null, null, null, null];
 function syncClock(){
-  const i = state.screen, cfg = PAGES[i], T = state.pages[i].T;
+  const i = state.screen, cfg = PAGES[i], pg = state.pages[i], T = pg.T;
   if (cfg.kind === 'day'){
     const day = Math.floor(T), hour = (T - day) * 24;
     elTimeline.value = hour;
-    const d = cfg.fmt === 'date' ? (({ m, d }) => `${m} 月 ${d} 日`)(monthDay(day)) : lunarName(day + 1);
-    const t = hhmmFloor(hour);
-    if (elRdDate.textContent !== d) elRdDate.textContent = d;
-    if (elRdTime.textContent !== t) elRdTime.textContent = t;
+    syncInfoCards(i, pg, day, hour);
     if (lastDay[i] !== day){ lastDay[i] = day; syncDayControls(i); }
     // 指針在格內的位置就是時刻，所以每幀都要跟
     if (WHEELS[i]) WHEELS[i].set(T);
   } else elTimeline.value = T;
   refreshFill(elTimeline);
 }
+// 右欄資訊卡（PROJECT_PLAN §3.1o 第 2–4 項）。卡上的結論屬答案，跟著「顯示答案」；
+// 月相頁的月相另外跟著「顯示月相名稱」（名稱從天空圖搬到這裡，§3.1o 第 6 項）
+function syncInfoCards(i, pg, day, hour){
+  const t = hhmmFloor(hour);
+  if (i === 0){
+    const { m, d } = monthDay(day);
+    setText('seaNow', `${m} 月 ${d} 日 ${t}`);
+    setText('seaDayTag', pg.result ? dayRelation(seasonsModel(pg)) : '');
+  } else if (i === 1){
+    setText('moonNow', `農曆${lunarName(day + 1)} ${t}`);
+    setText('moonPhase', pg.name && pg.result ? phaseName(transitE(day)) : '');
+  } else if (i === 3){
+    setText('tideNow', `農曆${lunarName(day + 1)} ${t}`);
+    // 大潮、小潮只寫在這裡（PROJECT_PLAN §3.1v 第 5 項）；還沒加入太陽就沒有大潮、小潮（§3.1p 第 3 項）
+    const amp = tideAmp(day + 0.5), spring = !pg.name || !pg.sun ? '' : amp >= 1.3 ? '・大潮' : amp <= 0.7 ? '・小潮' : '';
+    setText('tidePhase', pg.result ? phaseName(transitE(day)) + spring : '');
+    $('tideState').closest('.icard').classList.toggle('hl', !!(pg.link && pg.result));
+    if (pg.result){
+      const s = tideState(pg.T, pg.sun);
+      setText('tideState', s.state, false);
+      setText('tideNext', s.next === null ? '' : `下次滿潮 ${hhmmFloor(wrap(s.next, 1) * 24)}${Math.floor(s.next) > day ? '（明天）' : ''}`);
+    } else { setText('tideState', '—', true); setText('tideNext', ''); }
+  }
+}
 // 日期滾輪、膠囊跟著時鐘走：膠囊在當天剛好是那個節氣／月相時亮起（§3.1j 補充確認）
 function syncDayControls(i){
   const pg = state.pages[i], day = Math.floor(pg.T);
   const press = (sel, attr, v) => { for (const c of document.querySelectorAll(sel)) c.setAttribute('aria-pressed', String(+c.dataset[attr] === v)); };
   WHEELS[i].set(pg.T);
+  // 標記只隨日期變，換日時才重算
+  if (i === state.screen) syncMarks();
   if (i === 0){
-    const { m, d } = monthDay(day); $('seaDateVal').textContent = `${m} 月 ${d} 日`;
     press('#seaChips .chip', 'doy', day);
   } else if (i === 1 || i === 3){
-    const pre = i === 1 ? 'moon' : 'tide';
-    $(pre + 'DayVal').textContent = lunarName(day + 1);
-    press('#' + pre + 'Chips .chip', 'day', day + 1);
+    press(i === 1 ? '#moonChips .chip' : '#tideChips .chip', 'day', day + 1);
   }
 }
 // 左欄與畫布上的 HTML 控制項全部依 state 重寫一次（初始化、重設全部、改參數後）
@@ -2460,21 +2620,22 @@ function syncControls(){
   const sea = state.pages[0];
   setRange($('seaLat'), sea.lat);
   $('seaLatVal').textContent = latName(sea.lat);
+  for (const c of document.querySelectorAll('#seaLatChips .chip')) c.setAttribute('aria-pressed', String(+c.dataset.lat === sea.lat));
   $('seaSkyTitle').textContent = `觀察者看到的太陽（${latName(sea.lat)}）`;
   $('seaCapOrbit').hidden = sea.zoom; $('seaCapZoom').hidden = !sea.zoom;
-  $('btnZoomIn').hidden = sea.zoom; $('btnZoomOut').hidden = !sea.zoom;
+  $('btnZoomIn').hidden = sea.zoom; $('btnZoomOut').hidden = !sea.zoom; $('seaRot').hidden = !sea.zoom;
+  // 只在放大圖有作用的開關，公轉圖上不出現；勾選狀態保留（PROJECT_PLAN §3.1v 第 11 項）
+  for (const el of document.querySelectorAll('[data-zoomonly]')) el.hidden = !sea.zoom;
+  SEA.fg.el.style.cursor = sea.zoom ? 'grab' : '';
+  syncSunSide();
   const ecl = state.pages[2];
   for (const b of document.querySelectorAll('#eclMode button')) b.setAttribute('aria-pressed', String(b.dataset.mode === ecl.mode));
-  for (const c of document.querySelectorAll('#eclDist .chip')) c.setAttribute('aria-pressed', String(c.dataset.dist === ecl.dist));
-  $('eclDistBox').hidden = ecl.mode !== 'solar';
+  $('eclCap').textContent = ecl.mode === 'solar' ? '日食影區（側視）' : '月食影區（側視）';
   const tide = state.pages[3];
-  for (const b of document.querySelectorAll('#tideStep button')){
-    b.disabled = !tide.tide;
-    b.setAttribute('aria-pressed', String(+b.dataset.step === tide.step));
-  }
-  $('tideCard').hidden = !tide.tide;
-  $('tideCardT').textContent = TIDE_STEPS[tide.step - 1].t;
-  $('tideCardB').textContent = TIDE_STEPS[tide.step - 1].b;
+  for (const b of document.querySelectorAll('#tideSun button')) b.setAttribute('aria-pressed', String(+b.dataset.sun === +tide.sun));
+  // 還沒加入太陽：只跟太陽有關的開關灰掉，勾選狀態保留，加入太陽後照原樣顯示（§3.1p 第 3 項，B「灰掉不能勾」）
+  document.querySelector('input[data-p="3"][data-k="name"]').disabled = !tide.sun;
+  $('btnTideZoomIn').hidden = tide.zoom; $('btnTideZoomOut').hidden = !tide.zoom;
   for (let i = 0; i < 4; i++){ lastDay[i] = null; }
   for (const i of [0, 1, 3]) syncDayControls(i);
 }
@@ -2485,7 +2646,7 @@ document.addEventListener('keydown', e => {
 });
 // 改參數一律走這裡：播放中改參數不重跑，從當下繼續往前播（PROJECT_PLAN §4.9）
 function onParamChange(bgToo){
-  syncControls();
+  syncControls(); syncClock(); syncMarks();
   if (bgToo) renderActiveBg();
   renderActive();
 }
@@ -2535,40 +2696,203 @@ $('seaChips').addEventListener('click', e => { const c = e.target.closest('.chip
 $('moonChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) WHEELS[1].goto(+c.dataset.day - 1); });
 $('tideChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) WHEELS[3].goto(+c.dataset.day - 1); });
 $('seaLat').addEventListener('input', e => { state.pages[0].lat = +e.target.value; onParamChange(false); });
-$('seaLatBtns').addEventListener('click', e => { const b = e.target.closest('.btn'); if (b){ state.pages[0].lat = +b.dataset.lat; onParamChange(false); } });
-// 放大地球：取代中央畫布（PROJECT_PLAN §3.1f 第 1 項，方案 A）
-function setZoom(on){ state.pages[0].zoom = on; onParamChange(true); }
+$('seaLatChips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b){ state.pages[0].lat = +b.dataset.lat; onParamChange(false); } });
+/* 放大地球的過渡（PROJECT_PLAN §3.1q F）：以地球在畫面上的位置為中心，前半段放大＋淡出、切換、後半段淡入，共約 260ms。
+   放大時從地球往外推、縮回時反過來，讓學生看得出「放大的就是那顆地球」。系統要求減少動態時直接切換 */
+let zoomBusy = false;
+function zoomTransition(layers, P, on, apply){
+  if (zoomBusy) return;
+  const els = layers.map(L => L.el), L0 = layers[0];
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !L0.w){ apply(); return; }
+  zoomBusy = true;
+  const ox = L0.ox + L0.s * P.x, oy = L0.oy + L0.s * P.y, k = 2.2, half = 130;
+  for (const el of els) el.style.transformOrigin = `${ox}px ${oy}px`;
+  const out = on ? [{ transform:'scale(1)', opacity:1 }, { transform:`scale(${k})`, opacity:0 }]
+                 : [{ transform:'scale(1)', opacity:1 }, { transform:`scale(${1 / k})`, opacity:0 }];
+  const inn = on ? [{ transform:`scale(${1 / k})`, opacity:0 }, { transform:'scale(1)', opacity:1 }]
+                 : [{ transform:`scale(${k})`, opacity:0 }, { transform:'scale(1)', opacity:1 }];
+  // 分頁在背景時動畫不會前進、finished 永遠不來：800ms 保底直接切過去，不能卡在半途
+  let applied = false;
+  const doApply = () => { if (!applied){ applied = true; apply(); } };
+  const guard = setTimeout(() => { els.forEach(el => el.getAnimations().forEach(a => a.cancel())); doApply(); zoomBusy = false; }, 800);
+  Promise.all(els.map(el => el.animate(out, { duration:half, easing:'ease-in' }).finished)).then(() => {
+    doApply();
+    return Promise.all(els.map(el => el.animate(inn, { duration:half, easing:'ease-out' }).finished));
+  }).catch(err => { if (err.name !== 'AbortError') throw err; })   // 保底 cancel() 造成的 AbortError 屬預期
+    .finally(() => { clearTimeout(guard); zoomBusy = false; });
+}
+/* 第 1 頁放大地球（PROJECT_PLAN §3.1f 第 1 項，方案 A；§3.1r 第 1 項）：放大圖跟公轉圖同一個視角，
+   所以過渡就是把公轉圖上的地球原地放大、移到中央，到位後換成清楚的放大圖（中間用快照淡出接起來，不閃）。
+   縮回時先轉回公轉圖的方位，再反著飛回去 */
+const FLY_MS = 420, XFADE_MS = 140;
+function snapLayers(Ls){
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = Ls[0].el.width; c.height = Ls[0].el.height; c.style.pointerEvents = 'none';
+  for (const L of Ls) x.drawImage(L.el, 0, 0);
+  Ls[Ls.length - 1].el.after(c);
+  return c;
+}
+function setZoom(on){
+  if (zoomBusy) return;
+  const pg = state.pages[0], els = [SEA.bg.el, SEA.fg.el], L0 = SEA.bg;
+  const apply = () => { pg.zoom = on; onParamChange(true); };
+  if (on) pg.zd = zdEntry(seasonsModel(pg));
+  // 系統要求減少動態、或分頁在背景（動畫不會前進）：直接切換
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !L0.w || document.hidden){
+    if (!on) pg.zd = zdEntry(seasonsModel(pg));
+    apply(); return;
+  }
+  zoomBusy = true;
+  const fly = () => {
+    const ep = seasonsModel(pg).ep, s = L0.s, k = ZG.r / SEA_EARTH.r;
+    const big = `translate(${(ZG.x - ep.x) * s}px, ${(ZG.y - ep.y) * s}px) scale(${k})`;
+    for (const el of els) el.style.transformOrigin = `${L0.ox + s * ep.x}px ${L0.oy + s * ep.y}px`;
+    let snap = null;
+    // 播放中轉回去的 320ms 裡日地連線又動了一點：飛之前再對準一次，飛回時才不會小跳
+    if (!on){ setZd(zdEntry(seasonsModel(pg))); snap = snapLayers([SEA.bg, SEA.fg]); apply(); }
+    const kf = on ? [{ transform:'none' }, { transform:big }] : [{ transform:big }, { transform:'none' }];
+    const anims = els.map(el => el.animate(kf, { duration:FLY_MS, delay:on ? 0 : XFADE_MS, easing:'ease-in-out', fill:on ? 'forwards' : 'backwards' }));
+    if (snap) snap.animate([{ opacity:1 }, { opacity:0 }], { duration:XFADE_MS, fill:'forwards' });
+    let done = false;
+    const finish = () => {
+      if (done) return; done = true; clearTimeout(guard);
+      if (on){
+        // 到位：先拍下放大中的公轉圖蓋在上面，再換成放大圖，快照淡出
+        snap = snapLayers([SEA.bg, SEA.fg]); snap.style.transformOrigin = els[0].style.transformOrigin; snap.style.transform = big;
+        anims.forEach(a => a.cancel()); apply();
+        // 淡出動畫在背景分頁不會前進，快照會一直蓋著放大圖：保底移除
+        const s1 = snap, kill = () => s1.remove();
+        s1.animate([{ opacity:1 }, { opacity:0 }], { duration:XFADE_MS, fill:'forwards' }).finished.then(kill, kill);
+        setTimeout(kill, XFADE_MS + 300);
+      } else if (snap) snap.remove();
+      zoomBusy = false;
+    };
+    // 分頁中途切到背景時 finished 不會來：保底直接收尾
+    const guard = setTimeout(() => { anims.forEach(a => a.cancel()); finish(); }, FLY_MS + XFADE_MS + 500);
+    Promise.all(anims.map(a => a.finished)).then(finish, err => { if (err.name !== 'AbortError') throw err; });
+  };
+  if (on) fly();
+  else turnTo(zdEntry(seasonsModel(pg)), 320, fly);
+}
 $('btnZoomIn').addEventListener('click', () => setZoom(true));
 $('btnZoomOut').addEventListener('click', () => setZoom(false));
-SEA.fg.el.addEventListener('pointerdown', e => {
-  const pg = state.pages[0]; if (pg.zoom) return;
-  const q = toVB(SEA.fg, e), ep = seasonsModel(pg).ep;
-  if (Math.hypot(q.x - ep.x, q.y - ep.y) < 46) setZoom(true);
+
+/* 轉檯：pg.zd 是相對日地連線的方位（度）。地球逆時針轉（從北極上空看）＝ 相機順時針繞 ＝ zd 減少；
+   拖曳時地表跟著手指走：往右拖 ＝ 逆時針轉 */
+let zdAnim = 0;
+function setZd(z){
+  const pg = state.pages[0]; pg.zd = n180(z);
+  syncSunSide(); renderActiveBg(); renderActive();
+}
+function turnTo(target, ms, then){
+  cancelAnimationFrame(zdAnim);
+  const pg = state.pages[0], z0 = pg.zd, dz = n180(target - z0);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden || Math.abs(dz) < 0.5){ setZd(target); if (then) then(); return; }
+  const t0 = performance.now();
+  const step = now => {
+    const t = Math.min(1, (now - t0) / ms), e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+    setZd(z0 + dz * e);
+    if (t < 1) zdAnim = requestAnimationFrame(step); else if (then) then();
+  };
+  zdAnim = requestAnimationFrame(step);
+}
+function syncSunSide(){
+  const zd = state.pages[0].zd;
+  for (const b of document.querySelectorAll('#seaSunSide button')) b.setAttribute('aria-pressed', String(Math.abs(n180(zd - 90 * +b.dataset.side)) < 0.5));
+}
+$('seaSunSide').addEventListener('click', e => {
+  const b = e.target.closest('button[data-side]'); if (b && !zoomBusy) turnTo(90 * +b.dataset.side, 360);
 });
+// ↺ ↻：點一下轉 15°，按住 0.35 秒後連續轉（比照日期滾輪的長按）
+for (const [id, dir] of [['btnRotL', -1], ['btnRotR', 1]]){
+  const el = $(id);
+  let hold = 0, rep = 0, held = false;
+  const stop = () => { clearTimeout(hold); clearInterval(rep); hold = rep = 0; };
+  el.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    held = false; stop();
+    hold = setTimeout(() => { held = true; rep = setInterval(() => setZd(state.pages[0].zd + dir * 3), 40); }, 350);
+  });
+  for (const t of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(t, stop);
+  el.addEventListener('click', () => { if (!held && !zoomBusy) turnTo(state.pages[0].zd + dir * 15, 180); held = false; });
+}
+const seaDrag = { on:false, x:0 };
+SEA.fg.el.addEventListener('pointerdown', e => {
+  const pg = state.pages[0];
+  if (pg.zoom){
+    if (zoomBusy) return;
+    cancelAnimationFrame(zdAnim);
+    seaDrag.on = true; seaDrag.x = toVB(SEA.fg, e).x; SEA.fg.el.setPointerCapture(e.pointerId);
+    return;
+  }
+  const q = toVB(SEA.fg, e), ep = seasonsModel(pg).ep;
+  if (Math.hypot(q.x - ep.x, q.y - ep.y) < SEA_EARTH.r + 12) setZoom(true);
+});
+SEA.fg.el.addEventListener('pointermove', e => {
+  if (!seaDrag.on) return;
+  const x = toVB(SEA.fg, e).x;
+  // 拖過地球直徑約轉半圈
+  setZd(state.pages[0].zd - (x - seaDrag.x) * 180 / (2 * ZG.r)); seaDrag.x = x;
+});
+for (const t of ['pointerup', 'pointercancel']) SEA.fg.el.addEventListener(t, () => { seaDrag.on = false; });
 $('eclMode').addEventListener('click', e => {
   const b = e.target.closest('button[data-mode]'); if (!b) return;
   state.pages[2].mode = b.dataset.mode; onParamChange(false);
 });
-$('eclDist').addEventListener('click', e => {
-  const c = e.target.closest('.chip'); if (!c) return;
-  state.pages[2].dist = c.dataset.dist; onParamChange(false);
+/* 從右側圖表反過來選時刻（PROJECT_PLAN §3.1q D）：時段圖點哪個時刻就跳到當天那個時刻；
+   潮汐曲線點哪裡就跳到那一刻（曲線只畫過去，點完那一刻會移到右緣） */
+function jumpTo(i, T){
+  const pg = state.pages[i];
+  pg.T = wrap(T, PAGES[i].period);
+  syncClock(); renderActive();
+}
+MOON.band.el.style.cursor = 'pointer';
+MOON.band.el.addEventListener('pointerdown', e => {
+  const q = toVB(MOON.band, e), h = (q.x - 48) / 400 * 24;
+  if (h < 0 || h > 24) return;
+  const pg = state.pages[1]; jumpTo(1, Math.floor(pg.T) + Math.min(h, 23.99) / 24);
 });
-$('tideStep').addEventListener('click', e => {
-  const b = e.target.closest('button[data-step]'); if (!b || b.disabled) return;
-  state.pages[3].step = +b.dataset.step; onParamChange(false);
+TIDE.curve.el.style.cursor = 'pointer';
+TIDE.curve.el.addEventListener('pointerdown', e => {
+  const q = toVB(TIDE.curve, e), pg = state.pages[3];
+  if (q.x < TC.x0 || q.x > TC.x1 || !pg.result) return;
+  jumpTo(3, pg.T - TC.span + (q.x - TC.x0) / (TC.x1 - TC.x0) * TC.span);
+});
+// 太陽、放大都改到背景層（右緣的太陽、軌道圈），要重畫 bg
+$('tideSun').addEventListener('click', e => {
+  const b = e.target.closest('button[data-sun]'); if (!b) return;
+  state.pages[3].sun = b.dataset.sun === '1'; onParamChange(true);
+});
+function setTideZoom(on){
+  zoomTransition([TIDE.bg, TIDE.fg], on ? TV : TZ, on, () => { state.pages[3].zoom = on; onParamChange(true); });
+}
+$('btnTideZoomIn').addEventListener('click', () => setTideZoom(true));
+$('btnTideZoomOut').addEventListener('click', () => setTideZoom(false));
+// 點海水柱切換對應標示（§3.1q A）；一般圖點其他地方的地球則放大（比照第 1 頁）
+TIDE.fg.el.addEventListener('pointerdown', e => {
+  const pg = state.pages[3], q = toVB(TIDE.fg, e), c = TIDE.col;
+  if (c && pg.result){
+    const vx = c.b2.x - c.b1.x, vy = c.b2.y - c.b1.y, t = clamp(((q.x - c.b1.x) * vx + (q.y - c.b1.y) * vy) / (vx * vx + vy * vy || 1), 0, 1);
+    if (Math.hypot(q.x - c.b1.x - t * vx, q.y - c.b1.y - t * vy) < c.r + 6){ pg.link = !pg.link; onParamChange(false); return; }
+  }
+  if (!pg.zoom && Math.hypot(q.x - TV.cx, q.y - TV.cy) < tideTop(TV) + 6) setTideZoom(true);
 });
 
-/* 日月食頁的拖曳：日食拖觀察者沿地表（±55°），月食拖月球＝捲動時間（只限本頁，§3.1g 第 2 項）。
-   點右上小窗切換放大 */
-const eclDrag = { on:false };
+/* 日月食頁的拖曳：日食拖觀察者沿地表（±55°）、左右拖月球改距離（§3.1n 第 10 項）；
+   月食拖月球＝捲動時間（只限本頁，§3.1g 第 2 項）。點右上小窗切換放大 */
+const eclDrag = { on:false, moon:false };
 function eclDragTo(e){
   const pg = state.pages[2], q = toVB(ECL.fg, e);
-  if (pg.mode === 'solar') pg.fig = clamp(Math.atan2(ECY - q.y, SOL.ex - q.x) / D2R, -55, 55);
-  else { pg.T = clamp((q.y - ECY) / LUN.v, -3, 3); syncClock(); }
+  if (pg.mode === 'solar'){
+    if (eclDrag.moon) pg.mx = clamp(q.x, SOL.xm.far, SOL.xm.near);
+    else pg.fig = clamp(Math.atan2(ECY - q.y, SOL.ex - q.x) / D2R, -55, 55);
+  } else { pg.T = clamp((q.y - ECY) / LUN.v, -3, 3); syncClock(); }
+  // 日食拖觀察者或月球會改變食的開始、結束時刻
+  if (pg.mode === 'solar') syncMarks();
   renderActive();
 }
-function eclDragStart(el, e){
-  eclDrag.on = true; el.setPointerCapture(e.pointerId); e.preventDefault();
+function eclDragStart(el, e, moon){
+  eclDrag.on = true; eclDrag.moon = !!moon; el.setPointerCapture(e.pointerId); e.preventDefault();
 }
 function eclDragEnd(el, e){
   eclDrag.on = false;
@@ -2578,11 +2902,13 @@ ECL.fg.el.addEventListener('pointerdown', e => {
   const pg = state.pages[2], q = toVB(ECL.fg, e), R = insetRect(pg.big);
   if (q.x >= R.x && q.x <= R.x + R.w && q.y >= R.y && q.y <= R.y + R.h){ pg.big = !pg.big; renderActive(); return; }
   const m = eclipseModel(pg);
-  if (Math.hypot(q.x - m.drag.cx, q.y - m.drag.cy) < 34){ eclDragStart(ECL.fg.el, e); eclDragTo(e); }
+  if (m.solar && Math.hypot(q.x - m.moonDrag.cx, q.y - m.moonDrag.cy) < SOL.rm + 12){ eclDragStart(ECL.fg.el, e, true); eclDragTo(e); }
+  else if (Math.hypot(q.x - m.drag.cx, q.y - m.drag.cy) < 34){ eclDragStart(ECL.fg.el, e); eclDragTo(e); }
 });
-const eclHint = $('eclHint');
+const eclHint = $('eclHint'), eclHintMoon = $('eclHintMoon');
 eclHint.addEventListener('pointerdown', e => eclDragStart(eclHint, e));
-for (const el of [ECL.fg.el, eclHint]){
+eclHintMoon.addEventListener('pointerdown', e => eclDragStart(eclHintMoon, e, true));
+for (const el of [ECL.fg.el, eclHint, eclHintMoon]){
   el.addEventListener('pointermove', e => { if (eclDrag.on) eclDragTo(e); });
   // pointercancel 也要收尾：系統手勢會中斷拖曳，只接 pointerup 的話會卡在拖曳中（DEV_SPEC 5.2）
   for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, e => eclDragEnd(el, e));
@@ -2626,11 +2952,15 @@ $('btnPlay').addEventListener('click', () => running ? pause() : play());
 function resetRun(){
   pause();
   const pg = state.pages[state.screen];
-  if (pg.startT !== null){ pg.T = pg.startT; pg.startT = null; }
+  if (pg.startT !== null){
+    if (WHEELS[state.screen]) WHEELS[state.screen].cancel();
+    pg.T = pg.startT; pg.startT = null;
+  }
   syncClock(); renderActive();
 }
 // 「重設全部」：每個分頁回到初始值，畫面停在目前分頁
 function resetAll(){
+  for (const w of WHEELS) if (w) w.cancel();
   resetRun();
   const keepScreen = state.screen;
   state = initState();
@@ -2720,6 +3050,7 @@ $('nav').addEventListener('click', e => {
   const tab = e.target.closest('.navtab'); if (!tab) return;
   const n = +tab.dataset.screen;
   pause(); closeSheets();
+  if (WHEELS[state.screen]) WHEELS[state.screen].settle();
   state.screen = n;
   for (const t of document.querySelectorAll('.navtab')) t.setAttribute('aria-selected', t === tab);
   for (const s of document.querySelectorAll('.screen')) s.classList.remove('active');
