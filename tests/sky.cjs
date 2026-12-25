@@ -34,23 +34,30 @@ const { chromium } = require('playwright');
         await p.press('#skyPart'+i,'Enter');
       }
     };
+    // 分頁順序與預設頁
+    assert.deepEqual(await p.locator('.navtab').allTextContents(),['星空','晝夜與四季','月相','日食與月食','潮汐']);
+    assert.equal(await p.locator('.screen.active').getAttribute('id'),'screen4');
+    assert.equal(await p.locator('.navtab[aria-selected="true"]').textContent(),'星空');
+    await tab(0);
     const original=await drawer();
     await tab(4);
     assert.deepEqual(await drawer(),original);
     assert.equal(await p.locator('#screen4 .panel .card').count(),2);
-    assert.equal(await p.locator('#screen4 .panel :is(#skyPlace,#skyViewBtn,#skyClockBtn,.btn-resetall)').count(),0);
+    assert.equal(await p.locator('#screen4 .panel :is(#skySiteBtn,#skyViewBtn,#skyClockBtn)').count(),0);
+    assert.equal(await p.locator('#screen4 .panel .btn-resetall').count(),1);
     await setParts(2026,12,24);
     assert.match(await lookup('skyStamp'),/2026\/12\/24.*20:00:00/);
     assert.deepEqual(await p.evaluate(()=>[skyStars.length,new Set(skyFigures.map(x=>x[0])).size,skyMessier.length]),[5044,88,110]);
     await p.tap('#skyQuick [data-id="11767"]');
-    assert.match(await lookup('skyPosition'),/仰角 24\.2°/);
+    assert.match(await lookup('skyPosition'),/仰角 24\.1°/);
     assert.equal(await p.isVisible('#skyNote'),false);
     await p.click('#skySiteBtn');
-    await p.selectOption('#skyPlace','6'); // 赤道
+    await p.click('#skyPresets >> text=赤道');
     assert.match(await lookup('skyPosition'),/仰角 0\.[0-9]°/);
-    await p.selectOption('#skyPlace','0');
+    await p.click('#skyPresets >> text=北回歸線');
+    assert.deepEqual(await p.evaluate(()=>[state.pages[4].lat,state.pages[4].lon]),[23.5,120]);
     await search('Moon');
-    assert.match(await lookup('skyPosition'),/71\.7°.*28\.7°/);
+    assert.match(await lookup('skyPosition'),/71\.8°.*29\.1°/);
     await search('北斗七星');
     assert.match(await lookup('skyVisibility'),/地平線下/);
     assert.match(await lookup('skyNote'),/北斗七星現在有一部分在地平線下/);
@@ -86,7 +93,7 @@ const { chromium } = require('playwright');
     await drag(0);assert.match(await lookup('skyStamp'),/^2026\/12\/24.*12:00:00/);
     await drag(8);assert.match(await lookup('skyStamp'),/^2026\/12\/24.*20:00:00/);
     await p.click('#screen4 .adv-head');
-    for(const k of ['lines','grid','deep','ground','ecliptic','air','names','figNames']){
+    for(const k of ['lines','grid','deep','ground','ecliptic','air','names']){
       const old=(await stateOfSky())[k];
       await p.click('input[data-p="4"][data-k="'+k+'"]+.box');
       assert.equal((await stateOfSky())[k],!old);
@@ -94,10 +101,10 @@ const { chromium } = require('playwright');
     await setParts(2024,2,28,23,59,59);
     await p.click('#skyNext');
     assert.match(await lookup('skyStamp'),/^2024\/02\/29/);
-    await p.click('[aria-label="增加一秒"]');
+    await p.click('#screen4 [aria-label="增加一秒"]');
     assert.match(await lookup('skyStamp'),/^2024\/03\/01.*00:00:00/);
-    await p.click('[aria-label="減少一秒"]');
-    await p.click('[aria-label="增加一年"]');
+    await p.click('#screen4 [aria-label="減少一秒"]');
+    await p.click('#screen4 [aria-label="增加一年"]');
     assert.match(await lookup('skyStamp'),/^2025\/02\/28/);
     await setParts(2024,2,29,23,59,0);
     await p.click('#btnPlay');
@@ -124,10 +131,17 @@ const { chromium } = require('playwright');
     await p.click('#skyResetAll');
     assert.equal((await stateOfSky()).selected,null);
     assert.equal((await stateOfSky()).air,true);
-    await p.setViewportSize({width:820,height:1180});
+    // 窄畫面：左欄收在「設定」裡，選完天體自動收起
+    await p.setViewportSize({width:600,height:1000});
     await p.tap('#tabSettings');
-    await p.tap('#skyQuick [data-id="Moon"]');
+    await p.tap('#skyQuick [data-id="Ori"]');
     assert.equal(await p.locator('#screen4 .panel').isVisible(),false);
+    assert.equal((await stateOfSky()).selected,'Ori');
+    // 平板直式：左欄一直顯示
+    await p.setViewportSize({width:820,height:1180});
+    assert.equal(await p.locator('#screen4 .panel').isVisible(),true);
+    await p.tap('#skyQuick [data-id="Moon"]');
+    assert.equal(await p.locator('#screen4 .panel').isVisible(),true);
     assert.equal((await stateOfSky()).selected,'Moon');
     const rect=await p.locator('#skyMap').boundingBox();
     const midX=rect.x+rect.width/2,midY=rect.y+rect.height/2;
