@@ -193,7 +193,8 @@ main{flex:1;position:relative;padding:12px 14px 0;min-height:0}
 .tl-ticks span{position:absolute;top:0;white-space:nowrap}
 /* 時刻標記：位置照滑桿把手中心的行程（兩端各縮 12px＝把手半徑），z-index 蓋過滑桿往上伸的透明感應區 */
 .tl-marks{position:relative;height:14px;z-index:1}
-.tl-mark{position:absolute;top:-6px;width:20px;height:20px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;
+/* 置中用 translate 不用 transform：button:active 的 transform 會蓋掉位移，按下時標記跳開就點不到 */
+.tl-mark{position:absolute;top:-6px;width:20px;height:20px;translate:-50% 0;display:flex;align-items:center;justify-content:center;
   font-size:15px;color:var(--c-text-2)}
 .tl-mark::after{content:'';position:absolute;inset:-8px -4px}
 @media(hover:hover){.tl-mark:hover{filter:brightness(1.2)}}
@@ -778,8 +779,6 @@ body:not(.seasonActive) :is(#solarEvents,#yearSwitch),.seasonActive #tlMarks{dis
 :is(#lmStage,#tiStage,#eclStage) :is(.moon-head,.e-head) button{--b:34px;flex:none;width:var(--b);height:var(--b);min-width:0;min-height:0;padding:0;margin-right:-6px;display:grid;place-items:center;
   border-radius:8px;border:1px solid var(--c-bd-ctl);background:var(--c-surface);color:var(--c-text-2)}
 @media(hover:hover){:is(#lmStage,#tiStage,#eclStage) :is(.moon-head,.e-head) button:hover{background:var(--c-surface);border-color:var(--c-primary);color:var(--c-primary)}}
-/* 兩顆鈕中心相距 44，感應區才不會互搶 */
-#eclStage .e-head #eclZoom{margin-right:10px}
 .moon-body{position:relative;flex:auto;min-height:0;overflow:hidden;border-radius:7px}
 #skyPanel .moon-body{background:#e7edf5}
 :is(#lmParts,#tiParts){grid-template-columns:1.15fr .26fr 1fr 1fr 1fr}
@@ -848,9 +847,7 @@ body:not(.seasonActive) :is(#solarEvents,#yearSwitch),.seasonActive #tlMarks{dis
 #eclObserver{position:absolute;display:flex;flex-direction:column;background:white;border-radius:10px;border:1px solid var(--c-bd);padding:0 9px 9px;color:var(--c-text);overflow:hidden;container:observer / inline-size}
 .e-head{height:40px;display:flex;align-items:center;white-space:nowrap;flex:none;padding-left:5px;font-size:calc(12px * var(--u));color:var(--c-text-2)}
 #eclName{margin:0 auto 0 10px;color:var(--c-primary-dark);font-size:calc(13px * var(--u));font-weight:700}
-#eclPreview{position:relative;display:block;width:100%;flex:1;min-height:0;cursor:zoom-in;border-radius:7px;overflow:hidden}
-#eclObserver.big #eclPreview{cursor:zoom-out}
-#eclObserver.big #eclZoom i{transform:scale(.8)}
+#eclPreview{position:relative;display:block;width:100%;flex:1;min-height:0;border-radius:7px;overflow:hidden}
 
 
 
@@ -898,10 +895,18 @@ body:not(.seasonActive) :is(#solarEvents,#yearSwitch),.seasonActive #tlMarks{dis
 :is(#screen2,#screen3) .mode-card{padding:12px 16px;flex:none}
 :is(#eclMode,#tideSun) button{min-width:0;padding:0 2px;white-space:nowrap;font-size:calc(14px * var(--u))}
 :is(.tideActive,.starActive) #tlMarks{display:block;height:22px}
-.tideActive .tl-mark{top:-2px;width:48px;height:24px;flex-direction:column;font-size:calc(11.5px * var(--u));font-weight:700;gap:2px;line-height:1.2}
-.tideActive #timeline::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--c-primary) var(--fill),var(--c-slider-bg) var(--fill))}
-.tideActive #timeline::-moz-range-track{background:var(--c-slider-bg)}
-.tideActive #timeline::-moz-range-progress{background:var(--c-primary)}
+.tideActive .tl-mark{top:-3px;width:auto;height:20px;font-size:calc(11.5px * var(--u));font-weight:700;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tideActive .tl-mark.first{translate:-12px 0}
+.tideActive .tl-mark.last{translate:calc(-100% + 12px) 0}
+/* 潮汐的軌道由 #tideWave 畫（tideAxis），把手跟著海面上下 */
+.tl-track{position:relative;display:flex}
+.tl-track input{position:relative}
+#tideWave{display:none;position:absolute;left:0;top:-8px;width:100%;height:44px;border-radius:4px}
+.tideActive #tideWave{display:block}
+.tideActive #timeline::-webkit-slider-runnable-track{background:none}
+.tideActive #timeline::-moz-range-track,.tideActive #timeline::-moz-range-progress{background:none}
+.tideActive #timeline::-webkit-slider-thumb{margin-top:calc(-8.5px + var(--ride,0px))}
+.tideActive #timeline::-moz-range-thumb{transform:translateY(var(--ride,0px))}
 #tiStage [hidden]{display:none!important}
 
 
@@ -960,7 +965,6 @@ body:not(.seasonActive) :is(#solarEvents,#yearSwitch),.seasonActive #tlMarks{dis
 
 /* 圖示字型載入前的備援字 */
 .plain-icons .fa-xmark::before{content:"×";font:700 20px/1 system-ui}
-.plain-icons #eclZoom .fa-expand::before{content:"＋";font:700 15px/1 system-ui}
 .plain-icons #eclTip i,.plain-icons :is(#lmHint,#tiHint) i,.plain-icons .draghint i{display:none}
 .moon-head button i,.e-head button i{font-size:14px}
 
@@ -983,10 +987,8 @@ body:not(.seasonActive) :is(#solarEvents,#yearSwitch),.seasonActive #tlMarks{dis
 /* 刻度字與標記列的空白處不攔截，讓時間軸的 44px 感應高度完整 */
 .tl-ticks,.tl-marks,#solarEvents{pointer-events:none}
 .tl-mark,#solarEvents button{pointer-events:auto}
-/* 兩顆鈕相鄰，各給 44 寬感應區才不會互搶；窗太窄時食的名稱優先於標題 */
+/* 窗太窄時食的名稱優先於標題 */
 @container observer (max-width:235px){.e-head:has(#eclName:not(:empty)) strong{display:none}}
-/* 潮汐標記的三角形改由 ::before 畫，::after 留給感應區 */
-.tideActive .tl-mark::before{content:'';display:block;order:1;border-top:5px solid currentColor;border-inline:5px solid transparent}
 @media(min-height:741px){
   :is(#lmStage,#tiStage) :is(#lmParts,#tiParts) .sky-part{grid-template-rows:44px 44px 44px}
   :is(#lmStage,#tiStage) :is(#lmFold,#tiFold){min-height:44px}
@@ -1296,10 +1298,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <div class="draghint" id="eclHintMoon"><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i></div>
     <section id="eclObserver" aria-label="觀察者所見">
       <div class="e-head"><strong>觀察者所見</strong><span id="eclName"></span>
-        <button id="eclZoom" aria-label="放大觀察圖" title="放大觀察圖"><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
         <button id="eclClose" aria-label="關閉觀察圖"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
-      <button id="eclPreview" aria-label="放大觀察圖"><canvas id="eclSky"></canvas></button>
+      <div id="eclPreview"><canvas id="eclSky" aria-label="觀察者看到的太陽或月球"></canvas></div>
     </section>
     <div id="eclTip"></div>
   </section>
@@ -1479,7 +1480,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
       <!-- 重要時刻的小標記，點了跳過去（PROJECT_PLAN §3.1q E） -->
       <div id="solarEvents"><button id="sunrise"></button><button id="daySpan" title="跳到正午" aria-label="跳到正午"></button><button id="sunset"></button></div>
       <div class="tl-marks" id="tlMarks"></div>
-      <input type="range" id="timeline" min="0" max="24" step="any" value="0" aria-label="時刻">
+      <div class="tl-track"><canvas id="tideWave" aria-hidden="true"></canvas><input type="range" id="timeline" min="0" max="24" step="any" value="0" aria-label="時刻"></div>
       <div class="tl-ticks" id="tlTicks"></div>
     </div>
   </div>
@@ -1515,7 +1516,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
       </ul>
       <h4>播放與時間軸</h4>
       <ul>
-        <li>「一天」在 1× 時每 4 秒過一天。「一年」固定時刻，在 1× 時每 24 秒繞行一圈。</li>
+        <li>「一天」在 1× 時每 4 秒過一天。「一年」在 1× 時每 24 秒公轉一圈；自轉圈數是示意，約 30 天轉一圈，實際是一天一圈。</li>
         <li>拖曳時間軸可改變時刻或日期。點日出、白晝長度或日落可跳到日出、正午或日落。金色區段為白晝，藍灰色為黑夜。</li>
         <li>重設鍵回到本輪播放起點。「重設全部」會還原所有分頁。</li>
       </ul>
@@ -1560,7 +1561,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
       <ul>
         <li>日食時，沿地球表面上下拖曳觀察者，左右拖曳月球改變遠近。</li>
         <li>月食時，上下拖曳月球可前後查看過程。模型中，夜半球能看見月亮的觀察者看到相同的月食階段。</li>
-        <li>左欄可切換圖層與觀察圖，點觀察圖放大或縮小。「顯示食的名稱」預設關閉，可讓學生先預測。</li>
+        <li>左欄可開關觀察圖。「顯示食的名稱」預設關閉，可讓學生先預測。</li>
       </ul>
       <h4>簡化的地方</h4>
       <ul>
@@ -1577,7 +1578,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
       <h4>日期與播放</h4>
       <ul>
         <li>沿軌道拖曳月球或點選農曆日期，時刻保持不變。右下角可輸入日期、時、分、秒，長按箭頭可連續調整。</li>
-        <li>「一天」連續播放時刻，「一月」固定時刻逐日比較。拖曳時間軸或點上方的滿潮、乾潮標記可跳轉。</li>
+        <li>「一天」在 1× 時每 4 秒過一天，時間軸畫出當天的漲退潮，點上方的滿潮、乾潮時刻可跳轉。「一月」在 1× 時每 24 秒過 30 天，時間軸畫出每天潮差的大小。</li>
         <li>重設這一輪會回到播放起點。「重設全部」還原所有分頁。</li>
       </ul>
       <h4>簡化的地方</h4>
@@ -1914,26 +1915,28 @@ function setOrbitDate(pg,day){
 function seasonStart(){return civilStart(yearInfo(skyNow()).y,6,21)+.5}
 function solarOffset(pg){return (pg.lon-120)/15}
 function clampCivil(t){return clamp(t,0,SKY_DAYS-1/86400)}
+/* 「一年」：公轉連續走（pg.orb，和日期飛行同一個欄位），自轉圈數從簡，30 天才轉一圈。
+   照實際圈數 1× 每秒要轉 15 圈，畫面更新率跟不上，只會看到閃爍。日期跟公轉走、時刻跟自轉走 */
+const YEAR_SPIN_DAYS = 30;
 function updateSeason(dt,rate,pg){
- let delta=dt*rate;
  if(pg.annual){
-   pg.carry+=delta*yearInfo(pg.T).size/6;
-   delta=Math.floor(pg.carry);pg.carry-=delta;
- }
- pg.T=clampCivil(pg.T+delta);
+   const days=dt*rate*yearInfo(pg.T).size/6, clock=wrap(pg.T+days/YEAR_SPIN_DAYS,1);
+   pg.orb=(pg.orb??Math.floor(pg.T))+days;
+   pg.T=clampCivil(Math.floor(pg.orb)+clock);
+ }else pg.T=clampCivil(pg.T+dt*rate);
  return pg.T>=SKY_DAYS-1/86400;
 }
 
 const DAY_RATES = [0.125, 0.25, 0.5];
 const PAGES = [
   { kind:'day',  period:SKY_DAYS,  rates:DAY_RATES,          T0:seasonStart, fmt:'date',
-    init:() => ({ lat:23.5,lon:120, annual:false, carry:0, zoom:false, zd:0, noon:false, ref:false, subsolar:false, beam:false, polar:false }) },
+    init:() => ({ lat:23.5,lon:120, annual:false, zoom:false, zd:0, noon:false, ref:false, subsolar:false, beam:false, polar:false }) },
   { kind:'day',  period:LUNAR_DAYS, rates:DAY_RATES,          T0:() => 7 + 18 / 24,                fmt:'lunar',
     init:() => ({vis:false,name:false,sky:true,band:true,monthly:false,carry:0}) },
   { kind:'span', min:-3, max:3,     rates:[0.25, 0.5, 1],     T0:() => 0,                          fmt:'none',
-    init:() => ({ mode:'solar', mx:546 /* ＝SOL.xm.near；state 在 SOL 宣告前就建立 */, fig:0, name:false, big:false, view:true }) },
+    init:() => ({ mode:'solar', mx:546 /* ＝SOL.xm.near；state 在 SOL 宣告前就建立 */, fig:0, name:false, view:true }) },
   { kind:'day',  period:LUNAR_DAYS, rates:DAY_RATES,          T0:() => 0 + 11 / 24,                fmt:'lunar',
-    init:() => ({ sun:false, tide:false, name:false, link:false, chart:true, monthly:false, carry:0 }) },
+    init:() => ({ sun:false, tide:false, name:false, link:false, chart:true, monthly:false }) },
   { kind:'day', period:SKY_DAYS, rates:[1/48,1/24,1/12], T0:()=>Math.floor(skyNow())+20/24, fmt:'sky', init:skyInit,
     from:12 /* 時間軸從中午開始，整個晚上才不會在午夜被切成兩段 */ },
 ];
@@ -2046,7 +2049,9 @@ function update(dt){
   const rate = cfg.rates[pg.speed];
   if (rate == null) return false;
   if(state.screen===0)return updateSeason(dt,rate,pg);
-  if((state.screen===1||state.screen===3)&&pg.monthly){
+  // 潮汐「一月」：時間連續走，只是走得快（1× 每 24 秒 30 天）；月相「一月」是每天同一時刻逐日比較，所以整天跳
+  if(state.screen===3&&pg.monthly){ pg.T=wrap(pg.T+dt*rate*LUNAR_DAYS/6,LUNAR_DAYS);return false; }
+  if(state.screen===1&&pg.monthly){
     pg.carry+=dt*rate*LUNAR_DAYS/6;
     const days=Math.floor(pg.carry);pg.carry-=days;
     if(days)pg.T=wrap(Math.floor(pg.T)+days,LUNAR_DAYS)+pg.T%1;
@@ -3267,13 +3272,13 @@ function eclipseBg(){eclipseKey=''}
 function arrangeEclipse(pg){
   const L=ECL.fg,w=L.w,h=L.h,view=$('eclObserver');
   const pad=parseFloat(getComputedStyle($('eclStage')).getPropertyValue('--inset'))||14;
-  const key=[w,h,DPR,pg.mode,pg.view,pg.big,pad].join('/');
+  const key=[w,h,DPR,pg.mode,pg.view,pad].join('/');
   if(key===eclipseKey&&!eclipseGlide.busy)return;
   eclipseKey=key;
   const foot=h-56-pad;
-  const vw=Math.min(pg.big?Math.max(300,w*.44):clamp(w*.265,190,340),w-2*pad);
-  const vh=Math.min(48+.58*(vw-18),Math.max(96,foot*(pg.big?.54:.42)));
-  const x=pg.big&&w>=560?pad:w-vw-pad,y=pad,bottom=foot;
+  const vw=Math.min(clamp(w*.265,190,340),w-2*pad);
+  const vh=Math.min(48+.58*(vw-18),Math.max(96,foot*.42));
+  const x=w-vw-pad,y=pad,bottom=foot;
   const top=pg.view?vh+pad+4:pad+8;
   $('eclCap').hidden=(pg.view&&x<145)||bottom<195;
   const size=Math.max(.08,Math.min((w-12)/1040,(bottom-top-13)/350));
@@ -3459,6 +3464,29 @@ function tideArrow(ctx, P, u, len, c){
 function tideFg(){
   const pg = state.pages[3];
   tideUI.paint(pg); tideCenter(pg); if(pg.chart)tideCurve(pg);
+  tideAxis(pg);
+}
+/* 時間軸底圖：「一天」畫當天海面起伏，把手跟著海面上下；「一月」畫每天潮差的大小，30 天近 60 次漲退擠在一起看不清楚。
+   高低用同一個比例，大潮、小潮才比得出來。x 對齊把手中心的行程（兩端各縮 12px） */
+function tideAxis(pg){
+  const el=$('tideWave'),w=el.clientWidth,h=el.clientHeight;
+  if(!w||!h)return;
+  const W=Math.round(w*DPR),H=Math.round(h*DPR);
+  if(el.width!==W||el.height!==H){el.width=W;el.height=H;}
+  const ctx=el.getContext('2d'),lift=-2,mid=h/2+lift,amp=8,most=pg.sun?1+TV.as:1;
+  const from=pg.monthly?0:Math.floor(pg.T),span=pg.monthly?LUNAR_DAYS:1;
+  const at=x=>from+(x-12)/(w-24)*span,high=t=>pg.monthly?(pg.sun?tideAmp(t):1):tideAt(t,pg.sun);
+  const top=[],low=[];
+  for(let x=0;x<=w+2;x+=2){
+    const y=amp*high(at(x))/most;
+    top.push({x,y:mid-y});low.push({x,y:pg.monthly?mid+y:h-9});
+  }
+  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,w,h);
+  poly(ctx,[...top,...low.reverse()],true);
+  ctx.fillStyle='#BFD3F2';ctx.fill();
+  ctx.save();ctx.clip();
+  ctx.fillStyle='#2A6FDB';ctx.fillRect(0,0,12+(w-24)*(pg.T-from)/span,h);ctx.restore();
+  elTimeline.style.setProperty('--ride',(lift-(pg.monthly?0:amp*high(pg.T)/most)).toFixed(2)+'px');
 }
 function tideCenter(pg){
   const L = TIDE.fg; if (!ready(L)) return;
@@ -9769,6 +9797,14 @@ function syncDrawer(){
     elTimeline.min=0;elTimeline.max=yearInfo(pg.T).size-1;elTimeline.step=1;elTimeline.setAttribute('aria-label','日期');
     [...ticks.children].forEach((el,i)=>{el.textContent=['1 月','4 月','7 月','10 月','12 月底'][i]});
   }
+  if(state.screen===3&&pg.monthly){
+    elTimeline.max=LUNAR_DAYS;elTimeline.setAttribute('aria-label','農曆日期與時刻');
+    [0,7,14,22,LUNAR_DAYS].forEach((d,i)=>{
+      const el=ticks.children[i];
+      el.textContent=lunarName(Math.min(d+1,LUNAR_DAYS));
+      if(i%4)el.style.left=`calc(12px + (100% - 24px) * ${d/LUNAR_DAYS})`;
+    });
+  }
   syncClock();syncMarks();
 }
 /* 時間軸上的重要時刻標記（PROJECT_PLAN §3.1q E）。時刻都由畫面用的同一個模型算出。日月食頁不寫字（§4.7），說明只放在 title／aria-label */
@@ -9795,6 +9831,7 @@ function timeMarks(i, pg){
   } else if (i === 2){
     return eclipseStops(pg);
   } else if (i === 3){
+    if(pg.monthly)return out;
     // 找出當天的滿、乾潮，包含午夜整點，排除隔天的 00:00。
     const slope=h=>tideAt(day+h/24+1/172800,pg.sun)-tideAt(day+h/24-1/172800,pg.sun);
     for(let k=0;k<288;k++){
@@ -9821,7 +9858,8 @@ function syncMarks(){
     b.className = 'tl-mark'; b.title = mk.l; b.setAttribute('aria-label', '跳到' + mk.l);
     b.style.left = `calc(12px + (100% - 24px) * ${f})`; b.style.color = mk.c;
     b.innerHTML = '<i class="fa-solid fa-caret-down"></i>';
-    if(i===3){b.textContent=mk.l.slice(0,2);b.classList.toggle('high',mk.l.startsWith('滿潮'))}
+    // 靠近兩端的字往內對齊，才不會超出時間軸
+    if(i===3){b.textContent=mk.l;b.classList.toggle('first',f<.08);b.classList.toggle('last',f>.92)}
     b.addEventListener('click', () => {
       if(i===2){eclipseUI.seek(mk.t);return}
       if(i===3){tideUI.setTime(Math.floor(pg.T)+mk.t/24);return}
@@ -9843,7 +9881,8 @@ function syncClock(){
       const ci=yearInfo(T);
       elTimeline.max=ci.size-1;
       elTimeline.value=ci.ordinal;
-    }else elTimeline.value=(T-axisStart(cfg,T))*24;
+    }else if(i===3&&pg.monthly)elTimeline.value=T;
+    else elTimeline.value=(T-axisStart(cfg,T))*24;
     syncInfoCards(i, pg, day, hour);
     if (lastDay[i] !== day){ lastDay[i] = day; syncDayControls(i); }
   } else elTimeline.value = T;
@@ -9907,11 +9946,14 @@ function onParamChange(bgToo){
 elTimeline.addEventListener('input', () => {
   const cfg = PAGES[state.screen], pg = state.pages[state.screen];
   const v = +elTimeline.value;
-  if(state.screen===3){tideUI.setTime(Math.floor(pg.T)+Math.min(86399,Math.round(v*3600))/86400);return}
+  if(state.screen===3){
+    tideUI.setTime(pg.monthly?Math.min(LUNAR_DAYS-1/86400,v):Math.floor(pg.T)+Math.min(86399,Math.round(v*3600))/86400);
+    return;
+  }
   if(state.screen===2){eclipseUI.seek(v);return}
   // 拖到 24:00 算當天最後一刻，不跳到隔天
   if(state.screen===0){
-    pause();pg.startT=null;pg.carry=0;
+    pause();pg.startT=null;
     pg.T=pg.annual?yearInfo(pg.T).start+Math.round(v)+(pg.T%1):Math.floor(pg.T)+Math.min(86399,Math.round(v*3600))/86400;
   }else if(state.screen===1){
     lunarControls.setTime(Math.floor(pg.T)+Math.min(86399,Math.round(v*3600))/86400);
@@ -10006,25 +10048,20 @@ const eclipseUI=(()=>{
     syncMarks();renderActive();
   }
   function setView(show){
-    const pg=page();pg.view=show;
-    if(!show)pg.big=false;
+    page().view=show;
     renderActive();
   }
   $('eclViewSwitch').onclick=()=>setView(!page().view);
   $('eclClose').onclick=()=>setView(false);
-  $('eclPreview').onclick=$('eclZoom').onclick=()=>{page().big=!page().big;renderActive()};
   const label=(id,s)=>{const el=$(id);if(el.textContent!==s)el.textContent=s};
   let previous='';
   function sync(pg,m){
     const solar=m.solar;
-    const key=[pg.mode,pg.view,pg.big].join('/');
+    const key=[pg.mode,pg.view].join('/');
     if(previous!==key){
       previous=key;
-      observer.hidden=!pg.view;observer.classList.toggle('big',!!pg.big);
+      observer.hidden=!pg.view;
       $('eclViewSwitch').setAttribute('aria-checked',String(!!pg.view));
-      const zoom=pg.big?'縮小觀察圖':'放大觀察圖';
-      for(const b of [$('eclZoom'),$('eclPreview')]){b.setAttribute('aria-label',zoom);b.title=zoom}
-      $('eclZoom').setAttribute('aria-pressed',String(!!pg.big));
       if($('eclTip').dataset.mode!==pg.mode){
         $('eclTip').dataset.mode=pg.mode;
         const h='<i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i> ',v='<i class="fa-solid fa-arrows-up-down" aria-hidden="true"></i> ';
@@ -10145,6 +10182,7 @@ function play(){
 }
 function pause(){
   flight?.land();
+  delete state.pages[0].orb;   // 「一年」播放中的連續公轉位置，停下後回到以日期為準
   running = false; cancelAnimationFrame(rafId);
   document.querySelector('#btnPlay i').className = 'fa-solid fa-play';
   $('btnPlay').setAttribute('aria-label', '播放');
@@ -10462,7 +10500,7 @@ const seasonControls=(()=>{
   slider.oninput=()=>setLatitude(slider.valueAsNumber);
   function setTime(T){
     const pg=page();
-    pause();pg.carry=0;pg.T=clamp(T,0,SKY_DAYS-1/86400);pg.startT=null;syncClock();draw();
+    pause();pg.T=clamp(T,0,SKY_DAYS-1/86400);pg.startT=null;syncClock();draw();
   }
   $('skyPrev').onclick=()=>flyCivil(restT(page())-1);
   $('skyNext').onclick=()=>flyCivil(restT(page())+1);
@@ -10492,7 +10530,7 @@ const tideUI=(()=>{
   }
   function setTime(t){
     pause();
-    const p=page();p.startT=null;p.carry=0;
+    const p=page();p.startT=null;
     p.T=t>=0&&t<30?t:wrap(t,30);
     draw();
   }
@@ -10551,7 +10589,7 @@ const tideUI=(()=>{
  });
  period.addEventListener('click',e=>{
    const b=e.target.closest('[data-period]');if(!b||state.screen!==3)return;
-   pause();const p=page();p.monthly=b===period.lastElementChild;p.startT=null;p.carry=0;
+   pause();const p=page();p.monthly=b===period.lastElementChild;p.startT=null;
    syncDrawer();draw();
  });
  function chart(on){page().chart=on;closeSheets();draw()}
@@ -10884,7 +10922,10 @@ function viewArea(w,h){
  scene.classList.toggle('column',column);stage.classList.toggle('column',column);
  if(stage.style.getPropertyValue('--col')!==col)stage.style.setProperty('--col',col);
  if(!count){
-   if(site&&w<765&&h-ph>128)area.b=h-ph;
+   // 只開時間或緯度視窗時也讓位：橫式往旁邊縮，直式往上縮（和月相、潮汐頁相同）
+   if(pop&&w>=590&&w/h>=.88){
+     if(site)area.x=pw;else area.r=w-pw;
+   }else if(pop&&h-ph>128)area.b=Math.min(area.b,h-ph);
    return area;
  }
  let bw=stack ? Math.min(both?(w-3*gap)/2:w-2*gap,460) :
@@ -11050,7 +11091,7 @@ function track(m){
  const show=!m.horizon&&m.H0>0&&m.H0<Math.PI;
  const noon=wrap(12-solarOffset(pg),24),H=m.H0/D2R/15;
  const r=wrap(noon-H,24),t=wrap(noon+H,24);
- const jump=h=>{pause();pg.startT=null;pg.carry=0;pg.T=Math.floor(pg.T)+Math.round(h*60)%1440/1440;draw()};
+ const jump=h=>{pause();pg.startT=null;pg.T=Math.floor(pg.T)+Math.round(h*60)%1440/1440;draw()};
  text(rise,show?'日出 '+hhmm(r):'');text(set,show?'日落 '+hhmm(t):'');
  rise.disabled=set.disabled=!show;
  rise.onclick=()=>jump(r);set.onclick=()=>jump(t);lengthBtn.onclick=()=>jump(noon);
@@ -11076,7 +11117,7 @@ function track(m){
 switcher.onclick=e=>{
  if(state.screen!==0)return;
  const b=e.target.closest('[data-period]');if(!b)return;
- pause();pg.annual=b.dataset.period==='year';pg.carry=0;pg.startT=null;syncDrawer();render();
+ pause();pg.annual=b.dataset.period==='year';pg.startT=null;syncDrawer();render();
 };
 function paint(){
  const m=seasonsModel(pg);orbit(m);details(m);track(m);
@@ -11110,7 +11151,7 @@ function flyDay(d){
  if(Math.floor(on(y))===Math.floor(T))return;
  flyCivil(on(y)>T||on(y+1)>=SKY_DAYS?on(y):on(y+1));
 }
-function goDay(d){pause();pg.startT=null;pg.carry=0;setOrbitDate(pg,d);draw()}
+function goDay(d){pause();pg.startT=null;setOrbitDate(pg,d);draw()}
 all('[data-z]').forEach(b=>b.onclick=()=>{pg.zd=+b.dataset.z;follow=pg.zd===0;draw()});
 function layerChanged(k,on){
  if(on&&['noon','ref','polar','beam','subsolar'].includes(k)){
