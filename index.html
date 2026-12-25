@@ -312,7 +312,7 @@ label.check input:disabled+.box{background:var(--c-bg);border-color:var(--c-bd)}
 /* 星空左欄只放搜尋及圖層，窄版沿用設定抽屜 */
 #screen4 .card:first-child{padding:12px 16px;gap:10px}
 @media (max-width:1179px){#screen4 #skyQuick{grid-template-columns:1fr 1.3fr 1.3fr}}
-@media (min-width:740px) and (max-width:899px){#screen4 #skyQuick{grid-template-columns:1fr 1fr}}
+@media (min-width:740px) and (max-width:899px),(min-width:740px) and (max-width:1079px) and (orientation:portrait){#screen4 #skyQuick{grid-template-columns:1fr 1fr}}
 /* 窄版設定面板會捲動，重設鈕固定在面板底（做法同 sound-sim） */
 @media (max-width:739px){#screen4 .btn-resetall{position:sticky;bottom:0;z-index:1;box-shadow:0 0 0 12px var(--c-bg)}}
 #screen4 .panel{font-size:calc(13px * var(--u))}
@@ -498,6 +498,11 @@ body:not(.seasonActive) :is(#solarEvents,#yearSwitch),.seasonActive #tlMarks{dis
 }
 
 #ssSite{left:var(--inset);bottom:var(--inset);display:flex;flex-direction:column-reverse;align-items:flex-start;gap:8px}
+/* 展開時外框和緯度視窗一樣寬，空白處不能擋住旁邊的時間按鈕 */
+#ssSite{pointer-events:none}
+#ssSite>*{pointer-events:auto}
+/* 雙視窗疊在右側時左邊放不下兩者，時間視窗展開期間先收起地點按鈕 */
+#ssStage.column:has(#ssClock.open) #ssSite{visibility:hidden}
 #ssSiteBtn{font-size:1.07em}
 :is(#ssLocation,#skyLocation){width:max(328px,21em);padding:13px 14px 12px}
 :is(#ssLocation,#skyLocation) .lat-head{display:flex;align-items:baseline;justify-content:space-between;font-weight:700;margin-bottom:10px}
@@ -522,7 +527,8 @@ body:not(.seasonActive) :is(#solarEvents,#yearSwitch),.seasonActive #tlMarks{dis
  :is(#ssLocation,#skyLocation) .lat-head{margin-bottom:4px}
  #ssSite{gap:4px}
 }
-#ssClock{right:var(--inset);bottom:var(--inset)}
+#ssClock{right:calc(var(--inset) + var(--col,0px));bottom:var(--inset);transition:right .42s}
+@media(prefers-reduced-motion:reduce){#ssClock{transition:none}}
 #ssClock.open #ssClockBtn{display:none}
 #ssTimeBox{width:max(356px,23em);padding:0 13px 12px;max-height:calc(100dvh - 286px);border-radius:20px}
 #ssStamp{font-size:1.12em;letter-spacing:.03em}
@@ -797,6 +803,13 @@ body:not(.seasonActive) :is(#solarEvents,#yearSwitch),.seasonActive #tlMarks{dis
  :is(#lmStage,#tiStage) :is(#lmParts,#tiParts) :is(button,input){min-height:30px}
  :is(#lmStage,#tiStage) :is(#lmJumps,#tiJumps) button{min-height:36px}
 }
+/* 手指操作：時間視窗與左欄勾選項都要有 44px 高 */
+@media(pointer:coarse) and (min-width:740px){
+ :is(#lmStage,#tiStage) :is(#lmParts,#tiParts) .sky-part{grid-template-rows:44px 36px 44px}
+ :is(#lmStage,#tiStage) :is(#lmParts,#tiParts) button,:is(#lmStage,#tiStage) :is(#lmJumps,#tiJumps) button,:is(#lmStage,#tiStage) :is(#lmFold,#tiFold){min-height:44px}
+ :is(#lmJumps,#tiJumps){padding-top:6px}
+ :is(#screen0,#screen1,#screen2,#screen3,#screen4) .layers :is(.check,.view-switch){min-height:44px}
+}
 @media(max-width:580px) and (max-height:740px){
  :is(#lmStage,#tiStage) :is(#lmTimeBox,#tiTimeBox){max-height:calc(100dvh - 464px);min-height:155px;padding:0 8px 6px}
  :is(#lmStage,#tiStage) :is(#lmFold,#tiFold){min-height:32px}
@@ -911,6 +924,8 @@ body:not(.seasonActive) :is(#solarEvents,#yearSwitch),.seasonActive #tlMarks{dis
 #tiStage .sky-anchor{pointer-events:none}
 #tiStage .sky-anchor>*{pointer-events:auto}
 #tiStage .sky-trigger[hidden]{display:none}
+/* 舞台不夠寬時，置中的提示會伸到時間按鈕底下 */
+@container lunarStage (max-width:850px){#tiHint{left:var(--inset);transform:none}}
 @container lunarStage (max-width:694px){#tiHint{display:none}}
 @container lunarStage (max-width:490px){
  
@@ -1150,7 +1165,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 @media(max-height:680px){.aux.big{max-height:calc(100% - 74px);overflow:auto}.aux.big .body{min-height:136px}}
 .tip{visibility:var(--orbit-hint,visible)}
 @container seasonStage (max-width:805px){.tip{display:none}}
-.scene .aux.big{top:var(--gap);width:var(--pw);height:var(--ph);max-height:none;overflow:hidden;transform:none;container-type:inline-size}
+.scene .aux.big{top:var(--py,var(--gap));width:var(--pw);height:var(--ph);max-height:none;overflow:hidden;transform:none;container-type:inline-size}
 .scene .aux.big:is(.left,.right){left:var(--px);right:auto}
 .aux{transition:opacity .24s,display .24s allow-discrete}
 .aux[hidden]{opacity:0;pointer-events:none}
@@ -1205,6 +1220,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .scene .aux.big.mini .space{height:32px;padding:0 3px 0 9px}
 .scene .aux.big.mini .close{width:28px;height:28px;min-height:0}
 @container (max-width:330px){.scene .aux.big .row button{font-size:12px}}
+/* 兩個視窗疊在右側時高度有限，視角按鈕移到標題列，畫面才不會被壓扁 */
+.scene.column #earthBox .row{position:absolute;top:0;right:42px;height:40px;padding:0;gap:3px;align-items:center;z-index:3}
+.scene.column #earthBox .row button{min-height:30px;padding:0 3px;font-size:12px;white-space:nowrap}
+.scene.column .aux.big h2{font-size:13px}
+.scene.column #earthBox .body{margin-bottom:9px}
+.scene.column .tip{display:none}
 </style><div class="scene">
 <canvas id="stars"></canvas><canvas id="map" aria-label="公轉總覽，可沿軌道拖曳地球，或點選四個節氣"></canvas>
 <div id="tags"></div>
@@ -2779,7 +2800,13 @@ function seasonsZoom(ctx, L, pg, m){
   ctx.textAlign = ls > 0 ? 'left' : 'right'; ctx.textBaseline = 'middle';
   for (const s of side) s.rows.forEach((r, k) => { ctx.font = r.f; haloText(ctx, r.t, s.x, s.y + rowGap * k, r.c); });
   ctx.font = fnt(L, 13); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  for (const t of dn) haloText(ctx, t.l, t.x, t.y, t.c);
+  // 「黑夜」和旁邊「觀察者緯線」同高時會貼在一起，往球心讓開
+  const k = (L.labelScale ?? U) / L.s;
+  for (const t of dn){
+    const hw = ctx.measureText(t.l).width / 2 + 8 * k;
+    for (const s of side) if (Math.abs(t.y - 5 * k - s.y) < rowGap) t.x = ls > 0 ? Math.min(t.x, s.x - hw) : Math.max(t.x, s.x + hw);
+    haloText(ctx, t.l, t.x, t.y, t.c);
+  }
   if (pg.beam && !lt.inPlane){
     ctx.font = fnt(L, 12, 400); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     // 放在地球下方、轉檯列上方：上方有「北」和 23.5°
@@ -10701,8 +10728,13 @@ function viewArea(w,h){
  const inset=parseFloat(getComputedStyle(stage).getPropertyValue('--inset'))||gap;
  const ph=pop?pop.offsetHeight+gap+inset:0,pw=pop?pop.offsetWidth+gap+inset:0;
  const stack=both ? w<940 : w<630;
+ // 橫式平板：上下夾會把軌道壓得很小，改成兩個視窗疊在右側、時間按鈕讓到軌道那一邊
+ const column=both&&stack&&w>=730&&w/h>1.25;
  const area={x:0,y:8,r:w,b:h-inset-54};
  for(const k of Object.keys(boxes))delete boxes[k];
+ const colW=column?Math.max(290,Math.round(w*.37)):0,col=(column?colW+gap:0)+'px';
+ scene.classList.toggle('column',column);stage.classList.toggle('column',column);
+ if(stage.style.getPropertyValue('--col')!==col)stage.style.setProperty('--col',col);
  if(!count){
    if(site&&w<765&&h-ph>128)area.b=h-ph;
    return area;
@@ -10712,6 +10744,17 @@ function viewArea(w,h){
  const desired=Math.min(bw*.84+110,stack?h*(both ? .515 : .49):h-82);
  const gapPx=gap+'px';
  if(scene.style.getPropertyValue('--gap')!==gapPx)scene.style.setProperty('--gap',gapPx);
+ if(column){
+   const bh=Math.floor((h-3*gap)/2);
+   views.forEach(k=>{
+     const box=$(k+'Box');
+     box.classList.remove('centered','mini');box.classList.add('short');
+     boxes[k+'w']=colW;boxes[k+'h']=bh;boxes[k+'x']=w-colW-gap;boxes[k+'y']=k==='earth'?gap:2*gap+bh;
+   });
+   area.r=w-colW-2*gap;
+   if(pop)area.b=h-ph;
+   return area;
+ }
  for(const k of views){
    if(!visible[k])continue;
    const box=$(k+'Box'),left=k==='earth';
@@ -10723,7 +10766,7 @@ function viewArea(w,h){
    box.classList.toggle('centered',stack&&!both);
    box.classList.toggle('short',bh<310);
    box.classList.toggle('mini',bh<220||bw<252);
-   boxes[k+'w']=bw;boxes[k+'h']=bh;boxes[k+'x']=stack&&!both?(w-bw)/2:left?gap:w-bw-gap;
+   boxes[k+'w']=bw;boxes[k+'h']=bh;boxes[k+'x']=stack&&!both?(w-bw)/2:left?gap:w-bw-gap;boxes[k+'y']=gap;
    if(stack)area.y=gap*2+bh;
    else if(left)area.x=bw+gap*2;
    else area.r=w-bw-gap*2;
@@ -10751,7 +10794,7 @@ function geometry(){
  const vPad=tags[0].offsetHeight+(tiny?6:13);
  const at=glide.step({...boxes,cx:(x+r)/2,cy:(y+b)/2,R:Math.max(26,Math.min((free-sPad)/1.155,(v-vPad)/.648))});
  const {cx,cy,R:radius}=at;
- for(const k of views)if(visible[k])for(const [name,v] of [['--pw',at[k+'w']],['--ph',at[k+'h']],['--px',at[k+'x']]]){
+ for(const k of views)if(visible[k])for(const [name,v] of [['--pw',at[k+'w']],['--ph',at[k+'h']],['--px',at[k+'x']],['--py',at[k+'y']]]){
    const style=$(k+'Box').style;if(style.getPropertyValue(name)!==v+'px')style.setProperty(name,v+'px');
  }
 
