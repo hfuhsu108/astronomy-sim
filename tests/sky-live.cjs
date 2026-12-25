@@ -97,6 +97,18 @@ const shots = process.argv[2];
       const s=await hold(0,0,-60);   // 右側抬高 60°，機背朝東偏下
       near(s.roll*180/Math.PI,0);near(s.az,90+D,1);
       const u=await hold(0,0,60,undefined);near(Math.abs(u.roll)*180/Math.PI,180);
+      // 慢慢轉（每秒 8°）也要跟得上：落後不得超過 0.9°（約 0.11 秒）
+      await p.evaluate(()=>{window.turn=0;});await hold(0,120,0);
+      const lag=await p.evaluate(()=>new Promise(done=>{
+        const t0=performance.now(),off=[];
+        (function step(){
+          const t=(performance.now()-t0)/1000;
+          if(t>.6)off.push(((8*t-4.5-state.pages[4].az+540)%360)-180);
+          if(t>2)return done(off.sort((a,b)=>a-b)[off.length>>1]);
+          pose(360-8*t,120,0);setTimeout(step,16);
+        })();
+      }));
+      assert(lag<.9,'落後 '+lag.toFixed(2)+'°');
     },async()=>{
       // 舉著按：先提示放平，放平後校正
       const {p,hold}=await open();

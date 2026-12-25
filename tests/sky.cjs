@@ -117,6 +117,7 @@ const { chromium } = require('playwright');
     await p.click('#skySensor');
     await p.waitForFunction(()=>state.pages[4].sensor);
     await p.evaluate(()=>window.dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute',{alpha:270,beta:120,gamma:0,absolute:true})));
+    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));   // 方向在下一格畫面才套用
     const sensor=await stateOfSky();
     // 羅盤讀數 90°，扣掉臺灣磁偏角 4.5°
     assert(Math.abs(sensor.az-85.5)<.01 &&Math.abs(sensor.alt-30)<.01);

@@ -8927,14 +8927,17 @@ const sky = (() => {
     ['Mars','火星','#ff9975'],['Jupiter','木星','#ffe0b4'],['Saturn','土星','#ffdd97'],
     ['Uranus','天王星','#98e8ed'],['Neptune','海王星','#89bfff']
   ]) register(bodies,id,name,id==='Sun'?'恆星':id==='Moon'?'衛星':'行星',[id,id==='Moon'?'月亮':''],null,{color,solar:true});
-  let frameKey, rotation, sunAlt, lunarFraction;
+  let frameKey, rotation, sunAlt, lunarFraction, bodySite, bodyT;
   function ephemeris(pg){
     const key = [pg.T,pg.lat,pg.lon].join('/');
     if (frameKey===key) return;
     const date = new Date(SKY_EPOCH + (pg.T-8/24)*MS_DAY);
     const obs = new A.Observer(pg.lat,pg.lon,0);
     rotation = A.Rotation_EQJ_HOR(date,obs).rot;
-    for (const o of bodies){
+    // 對準天空每秒對時一次；行星半分鐘內移動不到 0.01°，不必每秒重算
+    const site=pg.lat+'/'+pg.lon, fresh=pg.sensor&&site===bodySite&&Math.abs(pg.T-bodyT)<30/86400;
+    if(!fresh){bodySite=site;bodyT=pg.T;}
+    for (const o of fresh?[]:bodies){
       const eq = A.Equator(o.id,date,obs,false,true);
       o.v = vec(eq.ra*15,eq.dec);
       const light = A.Illumination(o.id,date);
@@ -8963,16 +8966,38 @@ const sky = (() => {
   }
 
   // 銀河是沿銀道面分布的柔光。紋理固定在天球上，僅作亮度示意，沒有可選的假星。
-  let dust;
+  // 四千多團光先併成兩百張左右的貼片（每片 10°×10°），轉動時每格才不必貼幾千次。
+  let dust, dustMap;
+  const DUST_PX=170;   // 貼片解析度：每弧度的像素數
   function milkyWay(){
     let seed=253;
     const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
-    const matrix=A.Rotation_GAL_EQJ().rot;
-    return Array.from({length:4800},(_,i)=>{
+    const matrix=A.Rotation_GAL_EQJ().rot, groups=new Map();
+    for(let i=0;i<4800;i++){
       const l=rand()*360-180, core=Math.exp(-l*l/2300);
       const b=(rand()+rand()+rand()-1.5)*(i%3?9:18)+2*sin(l*.21);
-      return {v:rotate(matrix,vec(l,b)),width:i%3?0.027+rand()*.082:0.09+rand()*.18,
-        strength:(0.35+core*0.65)*(0.6+rand()*.6)*(Math.abs(b+2*cos(l*.13))<1.4?0.25:1)};
+      const r=i%3?0.027+rand()*.082:0.09+rand()*.18;
+      const strength=(0.35+core*0.65)*(0.6+rand()*.6)*(Math.abs(b+2*cos(l*.13))<1.4?0.25:1);
+      const gl=Math.floor(l/10)*10+5,gb=Math.floor(b/10)*10+5,key=gl+'/'+gb;
+      if(!groups.has(key)){
+        const v=rotate(matrix,vec(gl,gb)),north=rotate(matrix,vec(gl,gb+90));
+        groups.set(key,{v,north,east:cross(v,north),spots:[]});
+      }
+      groups.get(key).spots.push({v:rotate(matrix,vec(l,b)),r,strength});
+    }
+    // 和主畫面同一種投影（保角），所以貼片畫到任何方向都只差縮放和旋轉
+    return [...groups.values()].map(({v,north,east,spots})=>{
+      const dots=spots.map(s=>{
+        const k=2/(1+dot(s.v,v));
+        return {...s,x:k*dot(s.v,east),y:-k*dot(s.v,north)};
+      });
+      const size=Math.max(...dots.map(s=>Math.max(Math.abs(s.x),Math.abs(s.y))+s.r));
+      const tile=document.createElement('canvas');
+      tile.width=tile.height=Math.ceil(2*size*DUST_PX);
+      const t=tile.getContext('2d'),mid=tile.width/2;
+      t.globalCompositeOperation='lighter';
+      for(const s of dots)glow(t,mid+s.x*DUST_PX,mid+s.y*DUST_PX,s.r*DUST_PX,'#819aca',s.strength*.038);
+      return {v,tile,size,step:nrm(add(v,mul(east,.001)))};
     });
   }
   const sprites=new Map();
@@ -9000,6 +9025,7 @@ const sky = (() => {
     c.closePath();c.fillStyle='#fff5da';c.fill();c.restore();
   }
   const hits=[];
+  let boxes=[],boxesAt=0;
   function draw(){
     const c=SKY.ctx,w=SKY.w,h=SKY.h,pg=page();
     if (!c||!w||!h) return;
@@ -9043,13 +9069,22 @@ const sky = (() => {
     wash(grad);c.restore();
     c.save();if (pg.ground)c.clip(upper,'evenodd');
     if(dark>.05 && zoom<6){
-      if(!dust)dust=milkyWay();
-      c.globalCompositeOperation='lighter';
+      if(!dust){dust=milkyWay();dustMap=document.createElement('canvas').getContext('2d');}
+      // 大片柔光直接疊在高解析畫布上很耗平板的繪圖效能；本來就糊，先畫在小張再放大看不出差別
+      const m=dustMap,bw=Math.ceil(w*.4),bh=Math.ceil(h*.4),sx=bw/w,sy=bh/h;
+      if(m.canvas.width!==bw||m.canvas.height!==bh){m.canvas.width=bw;m.canvas.height=bh;}
+      m.setTransform(1,0,0,1,0,0);m.globalCompositeOperation='source-over';m.clearRect(0,0,bw,bh);
+      m.globalCompositeOperation='lighter';
       for(const d of dust){
-        const p=eq(d.v),r=f*d.width/2;
-        if(on(p,r))glow(c,p.x,p.y,r,'#819aca',dark*d.strength*.038*clamp((6-zoom)/2,0,1));
+        const p=eq(d.v),q=p&&eq(d.step);if(!q)continue;
+        const ax=(q.x-p.x)/.001,ay=(q.y-p.y)/.001;   // 這個方向上，天球每弧度在畫面上的長度與轉向
+        if(!on(p,hypot(ax,ay)*d.size*1.42))continue;
+        const k=1/DUST_PX,mid=d.tile.width/2;
+        m.setTransform(ax*k*sx,ay*k*sy,-ay*k*sx,ax*k*sy,p.x*sx,p.y*sy);m.drawImage(d.tile,-mid,-mid);
       }
-      c.globalCompositeOperation='source-over';
+      c.globalCompositeOperation='lighter';c.globalAlpha=dark*clamp((6-zoom)/2,0,1);
+      c.drawImage(m.canvas,0,0,w,h);
+      c.globalAlpha=1;c.globalCompositeOperation='source-over';
     }
 
     function curve(path,project,color,width=1){
@@ -9130,10 +9165,16 @@ const sky = (() => {
     c.strokeStyle='#98c9ed99';c.lineWidth=1.3;c.stroke(horizon);
     if (pg.ground&&(roll||rim<h+120)&&alt>=0) landscape(c,cam,az,daylight,w);
     hud(pg,az,alt,sel,info);
-    const occupied=['skyClock','skyBearing','skySite','skyDetail','skySensor'].filter(id=>!$(id).hidden).map(id=>{
-      const el=$(id),width=el.offsetWidth/2,height=el.offsetHeight/2;
-      return {x:el.offsetLeft+width,y:el.offsetTop+height,width,height};
-    });
+    // 量按鈕位置會逼瀏覽器立刻重新排版；對準天空時每格都在畫，隔 0.3 秒量一次就夠
+    const tick=performance.now();
+    if(!pg.sensor||tick-boxesAt>300){
+      boxesAt=tick;
+      boxes=['skyClock','skyBearing','skySite','skyDetail','skySensor'].filter(id=>!$(id).hidden).map(id=>{
+        const el=$(id),width=el.offsetWidth/2,height=el.offsetHeight/2;
+        return {x:el.offsetLeft+width,y:el.offsetTop+height,width,height};
+      });
+    }
+    const occupied=[...boxes];
     function label(text,x,y,size,color,force=false){
       c.font='700 '+size+'px '+FONT_STACK;
       const width=c.measureText(text).width/2+5, height=size*.67+2;
@@ -9516,7 +9557,7 @@ const sky = (() => {
      羅盤讀的是「平板上緣」朝哪裡，仰過直立後上緣會指向背後，所以只在接近平放時採用。 */
   const DECLINATION=-4.5;   // 臺灣的磁北偏在真北西側約 4.5°
   let timer,liveTimer,liveT=null,sensorTicket=0,absoluteSeen=false,sensorFrame=0;
-  let north=null,calibrated=false,pose=null,poseAt=0;
+  let north=null,calibrated=false,goal=null,pose=null,poseAt=0;
   const inTaiwan=pg=>pg.lat>21&&pg.lat<26.5&&pg.lon>117.5&&pg.lon<123;
   const declination=pg=>pg.located&&!inTaiwan(pg)?0:DECLINATION;
   function readCompass(e){
@@ -9552,21 +9593,31 @@ const sky = (() => {
     const right=V(ca*cg-sa*sb*sg,sa*cg+ca*sb*sg,-cb*sg),top=V(-sa*cb,ca*cb,sb);
     const turn=(window.orientation??screen.orientation?.angle??0)*rad;
     const upward=add(mul(right,sin(turn)),mul(top,cos(turn)));
-    // 防抖：小晃動慢慢跟，大動作立刻跟
-    const now=performance.now();
-    if(!pose)pose={back,upward};
+    goal={back,upward};
+    if(!sensorFrame){poseAt=0;sensorFrame=requestAnimationFrame(follow);}
+  }
+  // 感測資料來得不平均，所以每格畫面自己往最新方向靠，靠到了才停。
+  function follow(now){
+    sensorFrame=0;
+    const pg=page();
+    if(!pg.sensor||running||!goal)return;
+    const {back,upward}=goal;
+    const gap=pose?Math.max(1-dot(pose.back,back),1-dot(pose.upward,upward)):2;
+    if(gap>1.5)pose=goal;
     else {
-      const gap=Math.max(1-dot(pose.back,back),1-dot(pose.upward,upward));
-      const k=1-Math.exp(-(now-poseAt)/(gap>.005?35:140));
+      // 防抖：差距越小跟得越慢（手抖），越大跟得越快；要連續變化，分兩檔會一頓一頓
+      const off=Math.sqrt(2*Math.max(0,gap))/rad;
+      const k=1-Math.exp(-(poseAt?now-poseAt:16)/(20+100/(1+(off/.35)**2)));
       const blend=(p,q)=>nrm(add(mul(p,1-k),mul(q,k)));
-      pose=gap>1.5?{back,upward}:{back:blend(pose.back,back),upward:blend(pose.upward,upward)};
+      pose={back:blend(pose.back,back),upward:blend(pose.upward,upward)};
     }
     poseAt=now;
     const v=pose.back,up=pose.upward;
     aim(hypot(v.x,v.y)<.001?pg.az:atan2(v.x,v.y)/rad,asin(clamp(v.z,-1,1))/rad);
     const A0=pg.az*rad,h=pg.alt*rad;
     pg.roll=atan2(dot(up,V(cos(A0),-sin(A0),0)),dot(up,V(-sin(A0)*sin(h),-cos(A0)*sin(h),cos(h))));
-    if(!sensorFrame)sensorFrame=requestAnimationFrame(()=>{sensorFrame=0;if(page().sensor&&!running)draw();});
+    draw();
+    if(gap>1e-8&&gap<=1.5)sensorFrame=requestAnimationFrame(follow);
   }
   function showSensor(on){
     page().sensor=on;$('skySensor').setAttribute('aria-pressed',String(on));
@@ -9610,7 +9661,7 @@ const sky = (() => {
     }catch{return fail('無法取得裝置方位，請拖曳星圖轉向。');}
     if(ticket!==sensorTicket||state.screen!==4)return;
     pause();detach();
-    absoluteSeen=calibrated=false;north=pose=liveT=null;
+    absoluteSeen=calibrated=false;north=goal=pose=liveT=null;
     page().fov=Math.min(page().fov,90);
     showSensor(true);note('把平板背面對準天空，星圖會跟著轉');
     for(const ev of ['deviceorientationabsolute','deviceorientation'])window.addEventListener(ev,orientation);
