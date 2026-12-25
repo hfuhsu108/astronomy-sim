@@ -359,6 +359,11 @@ label.check input:disabled+.box{background:var(--c-bg);border-color:var(--c-bd)}
 }
 .sky-pop{padding:12px;max-width:100%;overflow:auto;overscroll-behavior:contain;max-height:calc(100dvh - 310px)}
 #skyBearing{right:var(--inset);top:var(--inset);display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+/* 對準天空：接在方位按鈕下面；方位視窗展開時會蓋到，先收起 */
+#skyStage #skySensor{position:absolute;right:var(--inset);top:calc(var(--inset) + 58px)}
+#skyStage #skySensor[hidden]{display:none}
+#skyStage #skySensor[aria-pressed=true]{background:var(--sc-btn-on)}
+#skyStage:has(#skyBearing.open) #skySensor{visibility:hidden}
 #skyView,#skyPosition{color:var(--soft)}
 #skyView{border-left:1px solid var(--line);padding-left:10px;font-size:.94em}
 #skyDial{width:27px;height:27px;border-radius:50%;border:1px solid #b1d3fb77;position:relative;
@@ -366,7 +371,7 @@ label.check input:disabled+.box{background:var(--c-bg);border-color:var(--c-bd)}
 #skyDial::before,#skyDial::after{content:"";position:absolute;left:50%;top:50%;border:4px solid transparent;border-block-width:0 10px;transform:translate(-50%,-100%);border-bottom-color:#ff937c}
 #skyDial::after{transform:translate(-50%,0) rotate(180deg);border-bottom-color:#dcefff}
 #skyLook{width:max(296px,19em)}
-#skyLook .sky-look-bottom{margin-top:8px;gap:10px}
+#skyLook .sky-look-bottom{margin-top:8px;justify-content:center}
 #skyZoom{gap:2px}
 #skyZoom button:not(#skyWide){font-size:1.3em}
 #skyStage #skyZoom button{padding:0 5px}
@@ -405,6 +410,7 @@ label.check input:disabled+.box{background:var(--c-bg);border-color:var(--c-bd)}
   #skyStage{--inset:8px;--size:13px}
   #skyStage .sky-trigger{padding-inline:10px;gap:7px}
   #skyDetail{top:66px}
+  #skyStage:has(#skySensor:not([hidden])) #skyDetail{top:122px}
   #skyClockBtn i,#skySiteBtn i{display:none}
   #skyTimeBox{width:328px;padding-inline:8px}
   #skyStamp,#skySiteBtn{font-size:1em}
@@ -1386,7 +1392,6 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
               <button data-az="0">北</button><button data-az="90">東</button><button data-az="180">南</button><button data-az="270">西</button><button data-az="up">天頂</button>
             </div>
             <div class="sky-row sky-look-bottom">
-              <button id="skySensor" aria-pressed="false">裝置指向</button>
               <div id="skyZoom" class="sky-row">
                 <button id="skyOut" aria-label="縮小">−</button><button id="skyWide" title="回到廣角" aria-label="回到廣角"></button><button id="skyIn" aria-label="放大">＋</button>
               </div>
@@ -1394,6 +1399,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
           </div>
         </div>
 
+        <button class="sky-glass sky-trigger" id="skySensor" aria-pressed="false" title="抓取位置與現在時刻，星圖跟著平板轉" hidden>
+          <i class="fa-solid fa-compass" aria-hidden="true"></i><span id="skySensorText">對準天空</span>
+        </button>
         <div class="sky-anchor" id="skySite">
           <button class="sky-glass sky-trigger" id="skySiteBtn" aria-controls="skyLocation" aria-expanded="false" title="調整觀察者緯度">
             <i class="fa-solid fa-location-dot"></i><span id="skyPlaceName"></span><span class="sky-chevron"></span>
@@ -1590,7 +1598,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
         <li>點選天體或搜尋中文、英文、HIP 編號及 M 編號。「大氣」「地面」「深空天體」「地平網格」「黃道」在「進階」裡。選「追蹤」讓天體留在中央，拖曳可解除追蹤。星座和北斗七星以代表位置標示。</li>
         <li>「找時刻」每隔 15 分鐘比較一次接下來 24 小時的天空，選擇目標較高的時刻。除太陽外，限太陽在地平線下 6° 以下。按下方重設鍵能回到跳轉前。</li>
         <li>白天可關閉「顯示大氣」看星空。關閉「顯示地面」可看地平線下的天體，現場看不到這些天體。</li>
-        <li>「裝置指向」用平板背面對準天空，需瀏覽器支援並允許感測器，方位可能受磁場干擾。</li>
+        <li>平板可按「對準天空」：抓取所在位置與現在時刻，把平板背面對準天空，星圖會跟著轉。第一次要允許「動作與方向」和「位置」，位置只在平板上計算。先把平板螢幕朝上放平一下，方位會比較準；靠近鐵桌、喇叭或磁吸保護殼時會偏。白天會自動關閉「顯示大氣」，讓星星看得到。再按一次、拖曳星圖或改時間就會停止。</li>
       </ul>
       <h4>星圖資料與簡化</h4>
       <ul>
@@ -1886,7 +1894,7 @@ const SKY_WIDE = 126;
 function skyInit(){
   return {lat:23.5,lon:120,az:125,alt:24,fov:SKY_WIDE,
     lines:true,names:true,deep:false,grid:false,ecliptic:false,air:true,ground:true,
-    selected:null,track:false,sensor:false};
+    selected:null,track:false,sensor:false,roll:0,located:false};
 }
 
 // 分頁 0 和星空採相同的臺灣民用日數。教學公轉圖保留原先的四個固定節氣日。
@@ -8938,17 +8946,17 @@ const sky = (() => {
   }
   const locate = o => position(rotate(rotation,o.v));
   // 立體投影。先把相機三軸旋回星表座標，數千顆恆星就只需做內積。
-  function camera(w,h,az,alt,fov){
+  function camera(w,h,az,alt,fov,roll){
     const f=Math.max(w,h)/2/tan(fov*rad/4), mid=w/2, half=h/2;
     const front=hor(az,alt),right=hor(az+90,0),up=hor(az,alt+90);
     const inv = v => V(...rotation.map(row=>row[0]*v.x+row[1]*v.y+row[2]*v.z));
-    const z=inv(ZW);
+    const z=inv(ZW),cr=cos(roll),sr=sin(roll);
     function projector(a,b,c){
       return v=>{
         const d=1+dot(v,a);
         if (d<0.22) return null;
-        const k=f/d;
-        return {x:mid+k*dot(v,b),y:half-k*dot(v,c)};
+        const k=f/d,x=k*dot(v,b),y=-k*dot(v,c);
+        return {x:mid+x*cr+y*sr,y:half-x*sr+y*cr};
       };
     }
     return {f,mid,half,z,eq:projector(inv(front),inv(right),inv(up)),local:projector(front,right,up)};
@@ -8999,7 +9007,15 @@ const sky = (() => {
     const sel=objects.get(pg.selected), info=sel&&locate(sel);
     const az=pg.track&&info?info.az:pg.az;
     const alt=Math.max(pg.ground?0:-90,pg.track&&info?info.alt:pg.alt);
-    const cam=camera(w,h,az,alt,pg.fov), {eq,local,f,mid,half}=cam;
+    const roll=pg.sensor?pg.roll:0, reach=roll?w+h:0;
+    const cam=camera(w,h,az,alt,pg.fov,roll), {eq,local,f,mid,half}=cam;
+    // 天空與地平線的底色先照不傾斜的位置算，再整片繞畫面中心轉
+    const turn=new DOMMatrix().translateSelf(mid,half).rotateSelf(-roll/rad).translateSelf(-mid,-half);
+    const turned=path=>{const p=new Path2D();p.addPath(path,turn);return p;};
+    function wash(style){
+      c.save();c.transform(turn.a,turn.b,turn.c,turn.d,turn.e,turn.f);
+      c.fillStyle=style;c.fillRect(-reach,-reach,w+2*reach,h+2*reach);c.restore();
+    }
     const on=(p,m=0)=>p&&p.x>=-m&&p.x<=w+m&&p.y>=-m&&p.y<=h+m;
     const u=Math.min(U,Math.max(1,w/620)),zoom=SKY_WIDE/pg.fov;
     hits.length=0;
@@ -9011,19 +9027,20 @@ const sky = (() => {
     const rim=half+f*tan(alt*rad/2);
     // 地平線在立體投影中是圓弧，仰角零度時退化為直線。
     const arc=Math.abs(alt)>0.05, cy=arc?half-f/tan(alt*rad):0, radius=arc?Math.abs(f/sin(alt*rad)):0;
-    const horizon=new Path2D();
-    if (arc) horizon.arc(mid,cy,radius,0,tau);
-    else {horizon.moveTo(0,half);horizon.lineTo(w,half);}
-    const upper=new Path2D(horizon);
-    if (!arc) {upper.lineTo(w,0);upper.lineTo(0,0);upper.closePath();}
-    else if (alt<0) upper.rect(0,0,w,h);
+    const level=new Path2D();
+    if (arc) level.arc(mid,cy,radius,0,tau);
+    else {level.moveTo(-reach,half);level.lineTo(w+reach,half);}
+    const above=new Path2D(level);
+    if (!arc) {above.lineTo(w+reach,-reach);above.lineTo(-reach,-reach);above.closePath();}
+    else if (alt<0) above.rect(-reach,-reach,w+2*reach,h+2*reach);
+    const horizon=turned(level),upper=turned(above);
     const sea=c.createLinearGradient(0,Math.min(rim,h-1),0,h);
     sea.addColorStop(0,mix('#19344d','#4a8ab0',daylight));sea.addColorStop(1,mix('#071424','#265579',daylight));
-    c.fillStyle=pg.ground?sea:'#081024';c.fillRect(0,0,w,h);
+    wash(pg.ground?sea:'#081024');
     c.save();c.clip(upper,'evenodd');
     const grad=arc&&alt>0?c.createRadialGradient(mid,cy,Math.max(0,radius-f*.55),mid,cy,radius):c.createLinearGradient(0,rim-f*.55,0,rim);
     grad.addColorStop(0,skyTop);grad.addColorStop(.68,skyLow);grad.addColorStop(1,edge);
-    c.fillStyle=grad;c.fillRect(0,0,w,h);c.restore();
+    wash(grad);c.restore();
     c.save();if (pg.ground)c.clip(upper,'evenodd');
     if(dark>.05 && zoom<6){
       if(!dust)dust=milkyWay();
@@ -9111,9 +9128,9 @@ const sky = (() => {
     c.restore();
 
     c.strokeStyle='#98c9ed99';c.lineWidth=1.3;c.stroke(horizon);
-    if (pg.ground&&rim<h+120&&alt>=0) landscape(c,cam,az,daylight,w);
+    if (pg.ground&&(roll||rim<h+120)&&alt>=0) landscape(c,cam,az,daylight,w);
     hud(pg,az,alt,sel,info);
-    const occupied=['skyClock','skyBearing','skySite','skyDetail'].filter(id=>!$(id).hidden).map(id=>{
+    const occupied=['skyClock','skyBearing','skySite','skyDetail','skySensor'].filter(id=>!$(id).hidden).map(id=>{
       const el=$(id),width=el.offsetWidth/2,height=el.offsetHeight/2;
       return {x:el.offsetLeft+width,y:el.offsetTop+height,width,height};
     });
@@ -9278,9 +9295,9 @@ const sky = (() => {
     col.append(stepButton(1),input,stepButton(-1));$('skyParts').append(col);
   });
   let noteTimer;
-  function note(message){
+  function note(message,ms=4000){
     clearTimeout(noteTimer);setText('skyNote',message);$('skyNote').hidden=false;
-    noteTimer=setTimeout(()=>$('skyNote').hidden=true,4000);
+    noteTimer=setTimeout(()=>$('skyNote').hidden=true,ms);
   }
   function hud(pg,az,alt,sel,pos){
     displayTime(pg.T);
@@ -9316,6 +9333,7 @@ const sky = (() => {
     if(slider.valueAsNumber!==lat)slider.value=lat;
     slider.setAttribute('aria-valuetext',name);
     refreshFill(slider);
+    if(page().located)label=(SKY.w>=520?'目前位置 ':'')+name;
     setText('skyPlaceName',label);
     setText('skyLatValue',name);
   }
@@ -9407,14 +9425,14 @@ const sky = (() => {
   };
   function setTime(T){
     const pg=page();
-    pause();pg.T=clamp(T,0,SKY_DAYS-1/86400);pg.startT=null;syncClock();draw();
+    stopSensor();pause();pg.T=clamp(T,0,SKY_DAYS-1/86400);pg.startT=null;syncClock();draw();
   }
   $('skyPrev').onclick=()=>setTime(page().T-1);
   $('skyNext').onclick=()=>setTime(page().T+1);
   $('skyNight').onclick=()=>setTime(Math.floor(page().T)+20/24);
   $('skyNow').onclick=()=>setTime(skyNow());
   function setLatitude(lat){
-    page().lat=lat;
+    Object.assign(page(),{lat,lon:120,located:false});
     sync();draw();
   }
   for(const btn of presets){
@@ -9446,7 +9464,7 @@ const sky = (() => {
     aim(pg.az+step*((e.key==='ArrowRight')-(e.key==='ArrowLeft')),pg.alt+step*((e.key==='ArrowUp')-(e.key==='ArrowDown')));draw();
   });
   const pointers=new Map();
-  let moved=false;
+  let moved=false,pinched=false;
   function distance(){
     const [a,b]=pointers.values();return hypot(a.x-b.x,a.y-b.y);
   }
@@ -9455,10 +9473,13 @@ const sky = (() => {
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     moved=pointers.size>1;
+    pinched=moved||pinched&&pointers.size>1;
   });
   canvas.addEventListener('pointermove',e=>{
     const prev=pointers.get(e.pointerId);if(!prev)return;
     const pg=page(),x=e.clientX,y=e.clientY,dx=x-prev.x,dy=y-prev.y;
+    // 對準天空時手會輕碰畫面，縮放後也常剩一指沒放開：這兩種都不算拖曳
+    if(pg.sensor&&pointers.size===1&&(pinched||hypot(dx,dy)<24))return;
     if(!moved&&hypot(dx,dy)<5)return;
     moved=true;
     if(pointers.size===2){
@@ -9490,41 +9511,117 @@ const sky = (() => {
   });
   for(const ev of ['pointercancel','lostpointercapture'])canvas.addEventListener(ev,e=>pointers.delete(e.pointerId));
 
-  // 使用機背法向量。沒有絕對方位時不把相對 alpha 當真北。
-  let timer,sensorTicket=0,absoluteSeen=false,sensorFrame=0;
+  /* 對準天空：位置＋現在時刻＋裝置方向。
+     轉動一律跟陀螺儀（alpha、beta、gamma）；iPad 的 alpha 起點是任意方向，要用羅盤校正一次北方。
+     羅盤讀的是「平板上緣」朝哪裡，仰過直立後上緣會指向背後，所以只在接近平放時採用。 */
+  const DECLINATION=-4.5;   // 臺灣的磁北偏在真北西側約 4.5°
+  let timer,liveTimer,liveT=null,sensorTicket=0,absoluteSeen=false,sensorFrame=0;
+  let north=null,calibrated=false,pose=null,poseAt=0;
+  const inTaiwan=pg=>pg.lat>21&&pg.lat<26.5&&pg.lon>117.5&&pg.lon<123;
+  const declination=pg=>pg.located&&!inTaiwan(pg)?0:DECLINATION;
+  function readCompass(e){
+    // Android 的 absolute 事件本身就以北方為準
+    if(!Number.isFinite(e.webkitCompassHeading)){
+      if(!e.absolute)return north!==null;
+      north=0;calibrated=true;return true;
+    }
+    if(!(e.webkitCompassAccuracy<0)){
+      const read=n360(e.webkitCompassHeading+e.alpha),tilt=Math.abs(e.gamma);
+      const flat=e.beta>-45&&(e.beta<45&&tilt<50||e.beta<75&&tilt<20);
+      if(flat&&!calibrated){
+        if(north!==null)note('方位校正好了，把平板背面對準天空',3000);
+        north=read;calibrated=true;
+      }else if(flat)north=n360(north+n180(read-north)*.05);
+      else if(north===null){
+        north=read;note('請先把平板螢幕朝上放平一下，校正方位',12000);
+      }
+    }
+    return north!==null;
+  }
   function orientation(e){
-    if(!page().sensor||document.hidden||e.beta==null||e.gamma==null)return;
+    const pg=page();
+    if(!pg.sensor||document.hidden||e.alpha==null||e.beta==null||e.gamma==null)return;
     if(e.type==='deviceorientationabsolute')absoluteSeen=true;
     else if(absoluteSeen)return;
-    const compass=Number.isFinite(e.webkitCompassHeading);
-    if(!compass&&(!e.absolute||e.alpha==null))return;
-    const a=(compass?-e.webkitCompassHeading:e.alpha)*rad,b=e.beta*rad,g=e.gamma*rad;
-    const east=-cos(a)*sin(g)-sin(a)*sin(b)*cos(g),north=-sin(a)*sin(g)+cos(a)*sin(b)*cos(g);
+    if(!readCompass(e))return;
     clearTimeout(timer);
-    aim(hypot(east,north)<.01?page().az:atan2(east,north)/rad,asin(clamp(-cos(b)*cos(g),-1,1))/rad);
+    const a=(e.alpha-north-declination(pg))*rad,b=e.beta*rad,g=e.gamma*rad;
+    const sa=sin(a),ca=cos(a),sb=sin(b),cb=cos(b),sg=sin(g),cg=cos(g);
+    // 東、北、天頂座標：機背方向，以及螢幕上緣方向（依畫面橫直換軸）
+    const back=V(-ca*sg-sa*sb*cg,-sa*sg+ca*sb*cg,-cb*cg);
+    const right=V(ca*cg-sa*sb*sg,sa*cg+ca*sb*sg,-cb*sg),top=V(-sa*cb,ca*cb,sb);
+    const turn=(window.orientation??screen.orientation?.angle??0)*rad;
+    const upward=add(mul(right,sin(turn)),mul(top,cos(turn)));
+    // 防抖：小晃動慢慢跟，大動作立刻跟
+    const now=performance.now();
+    if(!pose)pose={back,upward};
+    else {
+      const gap=Math.max(1-dot(pose.back,back),1-dot(pose.upward,upward));
+      const k=1-Math.exp(-(now-poseAt)/(gap>.005?35:140));
+      const blend=(p,q)=>nrm(add(mul(p,1-k),mul(q,k)));
+      pose=gap>1.5?{back,upward}:{back:blend(pose.back,back),upward:blend(pose.upward,upward)};
+    }
+    poseAt=now;
+    const v=pose.back,up=pose.upward;
+    aim(hypot(v.x,v.y)<.001?pg.az:atan2(v.x,v.y)/rad,asin(clamp(v.z,-1,1))/rad);
+    const A0=pg.az*rad,h=pg.alt*rad;
+    pg.roll=atan2(dot(up,V(cos(A0),-sin(A0),0)),dot(up,V(-sin(A0)*sin(h),-cos(A0)*sin(h),cos(h))));
     if(!sensorFrame)sensorFrame=requestAnimationFrame(()=>{sensorFrame=0;if(page().sensor&&!running)draw();});
   }
-  function stopSensor(){
-    sensorTicket++;clearTimeout(timer);cancelAnimationFrame(sensorFrame);sensorFrame=0;
-    for(const ev of ['deviceorientationabsolute','deviceorientation'])window.removeEventListener(ev,orientation);
-    page().sensor=false;$('skySensor').setAttribute('aria-pressed','false');
+  function showSensor(on){
+    page().sensor=on;$('skySensor').setAttribute('aria-pressed',String(on));
+    setText('skySensorText',on?'停止對準':'對準天空');
   }
+  function stopSensor(){
+    sensorTicket++;clearTimeout(timer);clearInterval(liveTimer);cancelAnimationFrame(sensorFrame);sensorFrame=0;
+    for(const ev of ['deviceorientationabsolute','deviceorientation'])window.removeEventListener(ev,orientation);
+    page().roll=0;showSensor(false);
+  }
+  // 時刻跟著現在走；播放、拖時間軸等把時刻改掉時就停止對準
+  function liveClock(){
+    const pg=page();
+    if(liveT!==null&&(running||pg.T!==liveT)){stopSensor();if(!running)draw();return;}
+    pg.T=liveT=clamp(skyNow(),0,SKY_DAYS-1/86400);pg.startT=null;syncClock();
+    if(!sensorFrame)draw();
+  }
+  function locateMe(ticket){
+    const miss=()=>{if(ticket===sensorTicket&&page().sensor)note('沒有取得位置，先用'+latName(page().lat)+'的星空');};
+    if(!navigator.geolocation)return miss();
+    navigator.geolocation.getCurrentPosition(({coords})=>{
+      if(ticket!==sensorTicket||!page().sensor)return;
+      Object.assign(page(),{lat:Math.round(coords.latitude*100)/100,lon:coords.longitude,located:true});
+      sync();draw();
+    },miss,{timeout:12000,maximumAge:600000});
+  }
+  $('skySensor').hidden=!('DeviceOrientationEvent' in window&&navigator.maxTouchPoints>0);
   $('skySensor').onclick=async()=>{
-    if(page().sensor)return stopSensor();
+    if(page().sensor){stopSensor();return draw();}
+    openCorner(null);
     const ticket=++sensorTicket,api=window.DeviceOrientationEvent;
-    const fail=()=>{
+    const fail=message=>{
       if(ticket!==sensorTicket)return;
-      stopSensor();note('無法取得裝置方位，請確認感測器權限，或拖曳星圖轉向。');
+      stopSensor();draw();note(message,6000);
     };
-    if(!api||!window.isSecureContext)return fail();
+    if(!window.isSecureContext)return fail('要從 https 網址開啟，才能對準天空。');
     try{
-      if(api.requestPermission&&await api.requestPermission(true)!=='granted')return fail();
-      if(ticket!==sensorTicket)return;
-      detach();page().sensor=true;absoluteSeen=false;
-      $('skySensor').setAttribute('aria-pressed','true');
-      for(const ev of ['deviceorientationabsolute','deviceorientation'])window.addEventListener(ev,orientation);
-      timer=setTimeout(fail,3500);draw();
-    }catch{fail();}
+      // iPad 規定要在點按當下詢問，前面不能先等別的事
+      if(api.requestPermission&&await api.requestPermission()!=='granted')
+        return fail('沒有允許「動作與方向」。請關掉這個分頁重新開啟，再按一次並選允許。');
+    }catch{return fail('無法取得裝置方位，請拖曳星圖轉向。');}
+    if(ticket!==sensorTicket||state.screen!==4)return;
+    pause();detach();
+    absoluteSeen=calibrated=false;north=pose=liveT=null;
+    page().fov=Math.min(page().fov,90);
+    showSensor(true);note('把平板背面對準天空，星圖會跟著轉');
+    for(const ev of ['deviceorientationabsolute','deviceorientation'])window.addEventListener(ev,orientation);
+    timer=setTimeout(()=>fail('這台裝置沒有提供方位，請拖曳星圖轉向。'),3500);
+    liveClock();liveTimer=setInterval(liveClock,1000);
+    // 上課多半在白天，照實畫只會是一片藍天
+    if(page().air&&sunAlt>-12){
+      page().air=false;syncControls();draw();
+      note('天還亮著，已關閉「顯示大氣」讓星星看得到',6000);
+    }
+    locateMe(ticket);
   };
   function leave(){
     openCorner(null);stopSensor();pointers.clear();list.hidden=true;search.value='';$('skyNote').hidden=true;

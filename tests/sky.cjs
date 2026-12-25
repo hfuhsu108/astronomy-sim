@@ -114,12 +114,12 @@ const { chromium } = require('playwright');
     await p.click('#btnHelp');
     assert.equal(await p.locator('.help-page:visible').getAttribute('data-screen'),'4');
     await p.click('#btnCloseHelp');
-    await p.click('#skyViewBtn');
     await p.click('#skySensor');
     await p.waitForFunction(()=>state.pages[4].sensor);
     await p.evaluate(()=>window.dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute',{alpha:270,beta:120,gamma:0,absolute:true})));
     const sensor=await stateOfSky();
-    assert(Math.abs(sensor.az-90)<.01 && Math.abs(sensor.alt-30)<.01);
+    // 羅盤讀數 90°，扣掉臺灣磁偏角 4.5°
+    assert(Math.abs(sensor.az-85.5)<.01 &&Math.abs(sensor.alt-30)<.01);
     for(const n of [0,1,2,3,4]){
       await tab(n);
       assert.equal(await p.locator('.screen.active').getAttribute('id'),'screen'+n);
