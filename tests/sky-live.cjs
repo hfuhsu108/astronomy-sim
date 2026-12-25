@@ -120,7 +120,7 @@ const shots = process.argv[2];
       // 播放、改時刻都會停
       await p.tap('#btnPlay');await p.waitForFunction(()=>!state.pages[4].sensor);assert.equal(await p.evaluate(()=>running),true);await p.tap('#btnPlay');
       await p.tap('#skySensor');await p.waitForFunction(()=>state.pages[4].sensor);await hold(70,10,0,30);
-      await p.tap('#skyClockBtn');await p.tap('#skyPrev');assert.equal((await p.evaluate(()=>state.pages[4].sensor)),false);
+      await p.tap('#skyClockBtn');await p.tap('#skyParts [aria-label="減少一日"]');assert.equal((await p.evaluate(()=>state.pages[4].sensor)),false);
       // 換頁停止、回來不自動開
       await p.tap('#skyFold');await p.tap('#skySensor');await p.waitForFunction(()=>state.pages[4].sensor);await p.tap('.navtab[data-screen="1"]');await p.tap('.navtab[data-screen="4"]');
       assert.equal(await p.evaluate(()=>state.pages[4].sensor),false);

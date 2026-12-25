@@ -33,8 +33,8 @@ const shots = process.argv[2];
       assert(run.length>15);   // 只確認有在播；格數隨電腦忙碌程度變
       assert(Math.max(...days)<1.2&&Math.min(...days)>=0,'公轉每格應小於 1.2 天');
       assert(run.slice(1).every((r,i)=>((r.d-run[i].d+365)%365)<1.3),'畫面上的公轉位置不得跳格');
-      assert(Math.max(...spin)<.05,'自轉每格應小於 18°');
-      assert(Math.abs(sum(days)/sum(spin)-30)<.5,'約 30 天自轉一圈');
+      assert(Math.max(...spin)<.5,'自轉每格應小於半圈，否則看起來像倒轉');
+      assert(Math.abs(sum(days)/sum(spin)-1)<.01,'一天自轉一圈');
       await p.click('#btnPlay');
       assert.equal(await p.evaluate(()=>'orb' in state.pages[0]),false);
       await p.click('#btnReset');assert.equal(await p.evaluate(()=>state.pages[0].T),start);
@@ -44,6 +44,37 @@ const shots = process.argv[2];
       await p.click('#yearSwitch button:first-child');await p.click('#btnPlay');
       const day=await record(p,800);await p.click('#btnPlay');
       assert(day.at(-1).T>day[0].T&&day.at(-1).T-day[0].T<.4);
+    },
+    async 一年播放時天空不閃(){
+      const p=await open(1366,768,0);
+      await p.locator('[role=switch]:visible').first().click();await p.waitForTimeout(900);
+      await p.click('#yearSwitch button:last-child');
+      // 天空左上緣一點的亮度（太陽視軌跡不經過）；用深夜的時刻，固定白天色才分得出來
+      const lum=()=>p.evaluate(()=>{
+        const c=document.getElementById('seasonHost').shadowRoot.querySelector('#skyBox canvas'),x=c.getContext('2d');
+        const d=x.getImageData(Math.round(c.width*.3),0,1,c.height).data,v=[];
+        for(let i=0;i<d.length;i+=4)if(d[i+3]>200&&d[i+2]>d[i+1])v.push(d[i]+d[i+1]+d[i+2]);
+        return v.length?Math.round(v.sort((a,b)=>a-b)[v.length>>1]):-1;
+      });
+      const at=h=>p.evaluate(h=>{const g=state.pages[0];g.T=Math.floor(g.T)+h/24;syncClock();renderActive();},h);
+      await at(0);const night=await lum();await at(12);const day=await lum();
+      assert(night>0&&day-night>200,'取樣點要分得出日夜 '+night+' '+day);
+      await p.click('#btnPlay');const seen=[];
+      for(let i=0;i<12;i++){seen.push(await lum());await p.waitForTimeout(70);}
+      if(shots)await p.screenshot({path:`${shots}/play-year-sky.png`});
+      await p.click('#btnPlay');
+      assert(seen.every(v=>Math.abs(v-day)<30),'播放中應固定白天色 '+seen);
+      await at(0);assert(Math.abs(await lum()-night)<30,'暫停後恢復日夜');
+      // 剛按暫停、還沒有其他操作時也要立刻恢復
+      const got={夜:0,日:0};
+      for(let i=0;i<60&&(got.夜<2||got.日<2);i++){
+        await p.click('#btnPlay');await p.waitForTimeout(40+i*17%200);await p.click('#btnPlay');
+        await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));   // 重畫排在下一格
+        const h=await p.evaluate(()=>state.pages[0].T%1*24),now=await lum(),note=await p.textContent('#seasonHost #skyNote');
+        if(h<4||h>20){got.夜++;assert(Math.abs(now-night)<30&&note==='太陽在地平線下','暫停在 '+h+' 時：'+now+note);}
+        else if(h>8&&h<16){got.日++;assert(Math.abs(now-day)<30&&note.startsWith('此刻仰角'),'暫停在 '+h+' 時：'+now+note);}
+      }
+      assert(got.夜>=2&&got.日>=2,'日夜都要測到 '+JSON.stringify(got));
     },
     async 公轉圖讓出時間與緯度視窗(){
       for(const [w,h] of [[1366,768],[1080,736],[744,1059],[1920,1080],[375,812]]){
@@ -61,6 +92,49 @@ const shots = process.argv[2];
           assert.deepEqual(hit,[],w+'×'+h+' '+box+' 蓋到節氣按鈕');
           await p.keyboard.press('Escape');await p.waitForTimeout(450);
         }
+        await p.close();
+      }
+    },
+    async 時間視窗只留標題列與數字(){
+      for(const [w,h] of [[1366,768],[1080,736],[744,1059],[375,812],[375,667]])for(const [screen,id] of [[4,'sky'],[0,'ss'],[1,'lm'],[3,'ti']]){
+        const p=await open(w,h,screen),at=w+'×'+h+' '+id;
+        await p.click(`#${id}ClockBtn`);await p.waitForTimeout(600);
+        const r=await p.evaluate(id=>{
+          const q=s=>document.getElementById(id+s),b=e=>{const r=e.getBoundingClientRect();return {l:r.left,r:r.right,t:r.top,b:r.bottom};};
+          const box=q('TimeBox'),now=q('Now');
+          return {kids:[...box.children].map(e=>e.id||e.className),text:box.innerText,scroll:box.scrollHeight-box.clientHeight,
+            now:now&&{...b(now),hit:document.elementFromPoint((b(now).l+b(now).r)/2,b(now).t+4)===now},
+            fold:b(q('Fold')),title:b(q('Fold').firstElementChild),arrow:b(q('Fold').lastElementChild)};
+        },id);
+        if(shots)await p.screenshot({path:`${shots}/play-clock-${id}-${w}-${h}.png`});
+        assert.equal(r.kids.length,2,at+r.kids);assert(!/前一天|後一天|20:00|18:00/.test(r.text.replace(/\s/g,'')),at+r.text);
+        assert(r.scroll<=1,at+' 視窗內要捲動 '+r.scroll);
+        assert.equal(!!r.now,id==='sky'||id==='ss',at);
+        if(r.now){
+          assert(r.now.hit&&r.now.l>r.title.r+8&&r.now.r<=r.arrow.l&&r.now.t>=r.fold.t&&r.now.b<=r.fold.b,at+JSON.stringify(r));
+          await p.click(`#${id}Now`);await p.waitForTimeout(3200);
+          assert(Math.abs(await p.evaluate(s=>state.pages[s].T-skyNow(),screen))<.001,at+' 現在');
+          assert.equal(await p.isVisible(`#${id}TimeBox`),true,at+' 按「現在」不該收合');
+        }
+        await p.click(`#${id}Fold`);assert.equal(await p.isVisible(`#${id}TimeBox`),false,at+' 收合');
+        await p.close();
+      }
+    },
+    async 日期箭頭會轉過去(){
+      for(const [screen,id,n] of [[0,'ss',365],[1,'lm',30],[3,'ti',30]]){
+        const p=await open(1366,768,screen);await p.click(`#${id}ClockBtn`);
+        const part=`#${id}Parts .sky-part:nth-child(${screen?1:3}) button`,up=part+':first-child',down=part+':last-child',T=()=>p.evaluate(s=>state.pages[s].T,screen);
+        await p.evaluate(s=>{state.pages[s].T=Math.floor(state.pages[s].T)+.4;syncClock();renderActive();},screen);
+        const T0=await T(),near=(a,b)=>Math.abs(a-b)<1e-6;
+        await p.click(up);const run=await record(p,1500),orbs=run.filter(r=>r.orb!==undefined).map(r=>r.orb);
+        assert(orbs.length>5&&orbs.slice(1).every((v,i)=>v-orbs[i]>=0&&v-orbs[i]<.5),id+' 公轉要連續');
+        assert(near(await T(),T0+1),id+' 增加一日 '+T0+' '+await T());
+        // 連點三下要剛好三天，不必等動畫走完
+        for(let i=0;i<3;i++)await p.click(down);await p.waitForTimeout(1500);
+        assert(near(((await T()-T0+2)%n+n)%n,0),id+' 連點 '+T0+' '+await T());
+        // 長按連續調整
+        const before=await T();await p.hover(up);await p.mouse.down();await p.waitForTimeout(900);await p.mouse.up();await p.waitForTimeout(200);
+        assert(((await T()-before)%n+n)%n>=3,id+' 長按');
         await p.close();
       }
     },

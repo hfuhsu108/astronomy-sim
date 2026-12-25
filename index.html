@@ -395,9 +395,11 @@ label.check input:disabled+.box{background:var(--c-bg);border-color:var(--c-bd)}
 #skyStage #skyParts button{display:grid;place-items:center;border-radius:9px;padding:0;touch-action:none}
 #skyParts button::before{content:'';border:7px solid transparent;border-block-width:0 7px;border-bottom-color:var(--sc-step)}
 #skyParts button:last-child::before{transform:rotate(180deg)}
-#skyJumps{border-top:1px solid var(--line);padding-top:10px}
-#skyStage #skyJumps button{padding-inline:3px}
-#skyStage #skyNow{color:var(--sc-now)}
+/* 「現在」疊在收合鈕右側、箭頭左邊；上下各縮 4px，感應區用 ::after 補回 44px */
+.sky-head{position:relative}
+:is(#skyStage,#ssStage) .sky-now{position:absolute;right:40px;top:4px;bottom:4px;min-height:0;padding:0 14px;border-radius:10px;
+  background:var(--sc-btn);color:var(--sc-now);font-size:.94em}
+.sky-now::after{content:'';position:absolute;inset:-4px -2px}
 #skyNote{bottom:76px;left:50%;transform:translateX(-50%);padding:9px 14px;width:max-content;max-width:94%;text-align:center;background:#152741;pointer-events:none;z-index:4}
 #skyDetail{top:var(--inset);left:var(--inset);max-width:calc(100% - 2 * var(--inset));padding:12px;line-height:1.65}
 #skyDetail strong{font-size:1.13em}
@@ -496,10 +498,7 @@ body:not(.seasonActive) :is(#solarEvents,#yearSwitch),.seasonActive #tlMarks{dis
 #ssStage :focus-visible{outline:2px solid var(--sc-focus);outline-offset:-2px}
 #ssStage .sky-trigger{display:flex;align-items:center;gap:10px;min-height:48px;padding-inline:15px;white-space:nowrap}
 #ssClockBtn .sky-chevron,#ssSite:not(.open) .sky-chevron{transform:rotate(225deg);margin-top:4px}
-#ssStage .sky-row{align-items:center}
-#ssStage .sky-row button{flex:1;white-space:nowrap;border-radius:10px;background:var(--sc-btn)}
-
-#ssStage .sky-row [aria-pressed=true],#ssStage .sky-trigger[aria-expanded=true]{background:var(--sc-btn-on)}
+#ssStage .sky-trigger[aria-expanded=true]{background:var(--sc-btn-on)}
 @media(hover:hover){
   #ssStage button:not(:disabled):hover{background:var(--sc-btn-hover)}
 }
@@ -550,9 +549,6 @@ body:not(.seasonActive) :is(#solarEvents,#yearSwitch),.seasonActive #tlMarks{dis
 #ssStage #ssParts button{display:grid;place-items:center;border-radius:9px;padding:0;touch-action:none}
 #ssParts button::before{content:'';border:7px solid transparent;border-block-width:0 7px;border-bottom-color:var(--sc-step)}
 #ssParts button:last-child::before{transform:rotate(180deg)}
-#ssJumps{border-top:1px solid var(--line);padding-top:10px}
-#ssStage #ssJumps button{padding-inline:3px}
-#ssStage #ssNow{color:var(--sc-now)}
 
 @media(max-width:899px){
   #ssTimeBox{max-height:calc(100dvh - 316px)}
@@ -649,10 +645,7 @@ body:not(.seasonActive) :is(#solarEvents,#yearSwitch),.seasonActive #tlMarks{dis
 :is(#lmStage,#tiStage) :focus-visible{outline:2px solid var(--sc-focus);outline-offset:-2px}
 :is(#lmStage,#tiStage) .sky-trigger{display:flex;align-items:center;gap:10px;min-height:48px;padding-inline:15px;white-space:nowrap}
 :is(#lmClockBtn,#tiClockBtn) .sky-chevron{transform:rotate(225deg);margin-top:4px}
-:is(#lmStage,#tiStage) .sky-row{align-items:center}
-:is(#lmStage,#tiStage) .sky-row button{flex:1;white-space:nowrap;border-radius:10px;background:var(--sc-btn)}
-
-:is(#lmStage,#tiStage) .sky-row [aria-pressed=true],:is(#lmStage,#tiStage) .sky-trigger[aria-expanded=true]{background:var(--sc-btn-on)}
+:is(#lmStage,#tiStage) .sky-trigger[aria-expanded=true]{background:var(--sc-btn-on)}
 @media(hover:hover){
   :is(#lmStage,#tiStage) button:not(:disabled):hover{background:var(--sc-btn-hover)}
 }
@@ -689,8 +682,6 @@ body:not(.seasonActive) :is(#solarEvents,#yearSwitch),.seasonActive #tlMarks{dis
 :is(#lmStage,#tiStage) :is(#lmParts,#tiParts) button{display:grid;place-items:center;border-radius:9px;padding:0;touch-action:none}
 :is(#lmParts,#tiParts) button::before{content:'';border:7px solid transparent;border-block-width:0 7px;border-bottom-color:var(--sc-step)}
 :is(#lmParts,#tiParts) button:last-child::before{transform:rotate(180deg)}
-:is(#lmJumps,#tiJumps){border-top:1px solid var(--line);padding-top:10px}
-:is(#lmStage,#tiStage) :is(#lmJumps,#tiJumps) button{padding-inline:3px}
 
 
 @media(max-width:899px){
@@ -806,13 +797,11 @@ body:not(.seasonActive) :is(#solarEvents,#yearSwitch),.seasonActive #tlMarks{dis
 @media(max-height:740px){
  :is(#lmStage,#tiStage) :is(#lmParts,#tiParts) .sky-part{grid-template-rows:32px 36px 32px}
  :is(#lmStage,#tiStage) :is(#lmParts,#tiParts) :is(button,input){min-height:30px}
- :is(#lmStage,#tiStage) :is(#lmJumps,#tiJumps) button{min-height:36px}
 }
 /* 手指操作：時間視窗與左欄勾選項都要有 44px 高 */
 @media(pointer:coarse) and (min-width:740px){
  :is(#lmStage,#tiStage) :is(#lmParts,#tiParts) .sky-part{grid-template-rows:44px 36px 44px}
- :is(#lmStage,#tiStage) :is(#lmParts,#tiParts) button,:is(#lmStage,#tiStage) :is(#lmJumps,#tiJumps) button,:is(#lmStage,#tiStage) :is(#lmFold,#tiFold){min-height:44px}
- :is(#lmJumps,#tiJumps){padding-top:6px}
+ :is(#lmStage,#tiStage) :is(#lmParts,#tiParts) button,:is(#lmStage,#tiStage) :is(#lmFold,#tiFold){min-height:44px}
  :is(#screen0,#screen1,#screen2,#screen3,#screen4) .layers :is(.check,.view-switch){min-height:44px}
 }
 @media(max-width:580px) and (max-height:740px){
@@ -1039,14 +1028,11 @@ body:not(.seasonActive) :is(#solarEvents,#yearSwitch),.seasonActive #tlMarks{dis
             <i class="fa-solid fa-clock"></i><span id="ssStamp"></span><span class="sky-chevron"></span>
           </button>
           <section class="sky-glass sky-pop" id="ssTimeBox" aria-label="時間控制" hidden>
-            <button id="ssFold" aria-label="收合時間控制"><span>臺灣時間</span><span class="sky-chevron"></span></button>
-            <div id="ssParts" role="group" aria-label="年、月、日、時、分、秒"></div>
-            <div class="sky-row" id="ssJumps">
-              <button id="ssPrev" title="前一天同一時刻">前一天</button>
-              <button id="ssNow">現在</button>
-              <button id="ssNight" title="所選日期的晚上八點">20:00</button>
-              <button id="ssNext" title="後一天同一時刻">後一天</button>
+            <div class="sky-head">
+              <button id="ssFold" aria-label="收合時間控制"><span>臺灣時間</span><span class="sky-chevron"></span></button>
+              <button class="sky-now" id="ssNow" title="跳到目前時刻">現在</button>
             </div>
+            <div id="ssParts" role="group" aria-label="年、月、日、時、分、秒"></div>
           </section>
         </div>
 
@@ -1275,7 +1261,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
           <section class="sky-glass sky-pop" id="lmTimeBox" aria-label="時間控制" hidden>
             <button id="lmFold" aria-label="收合時間控制"><span>農曆日期與時刻</span><span class="sky-chevron"></span></button>
             <div id="lmParts" role="group" aria-label="農曆日、時、分、秒"></div>
-<div class="sky-row" id="lmJumps"><button id="lmPrev">前一天</button><button id="lmNoon">12:00</button><button id="lmNight">18:00</button><button id="lmNext">後一天</button></div></section></div>
+          </section></div>
  </section>
 </div>
 
@@ -1345,7 +1331,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
           <section class="sky-glass sky-pop" id="tiTimeBox" aria-label="時間控制" hidden>
             <button id="tiFold" aria-label="收合時間控制"><span>農曆日期與時刻</span><span class="sky-chevron"></span></button>
             <div id="tiParts" role="group" aria-label="農曆日、時、分、秒"></div>
-<div class="sky-row" id="tiJumps"><button id="tiPrev">前一天</button><button id="tiNoon">12:00</button><button id="tiNight">18:00</button><button id="tiNext">後一天</button></div></section></div>
+          </section></div>
   </section>
 </div>
     <!-- 分頁 4：星空（觀察者所在地的地平座標） -->
@@ -1428,14 +1414,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
             <i class="fa-solid fa-clock"></i><span id="skyStamp"></span><span class="sky-chevron"></span>
           </button>
           <section class="sky-glass sky-pop" id="skyTimeBox" aria-label="時間控制" hidden>
-            <button id="skyFold" aria-label="收合時間控制"><span>臺灣時間</span><span class="sky-chevron"></span></button>
-            <div id="skyParts" role="group" aria-label="年、月、日、時、分、秒"></div>
-            <div class="sky-row" id="skyJumps">
-              <button id="skyPrev" title="前一天同一時刻">前一天</button>
-              <button id="skyNow">現在</button>
-              <button id="skyNight" title="所選日期的晚上八點">20:00</button>
-              <button id="skyNext" title="後一天同一時刻">後一天</button>
+            <div class="sky-head">
+              <button id="skyFold" aria-label="收合時間控制"><span>臺灣時間</span><span class="sky-chevron"></span></button>
+              <button class="sky-now" id="skyNow" title="跳到目前時刻">現在</button>
             </div>
+            <div id="skyParts" role="group" aria-label="年、月、日、時、分、秒"></div>
           </section>
         </div>
 
@@ -1516,7 +1499,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
       </ul>
       <h4>播放與時間軸</h4>
       <ul>
-        <li>「一天」在 1× 時每 4 秒過一天。「一年」在 1× 時每 24 秒公轉一圈；自轉圈數是示意，約 30 天轉一圈，實際是一天一圈。</li>
+        <li>「一天」在 1× 時每 4 秒過一天。「一年」在 1× 時每秒過 5 天，約 73 秒公轉一圈。兩種播放都是一天自轉一圈。「一年」播放時，太陽視軌跡的天空固定畫成白天，避免閃爍。</li>
         <li>拖曳時間軸可改變時刻或日期。點日出、白晝長度或日落可跳到日出、正午或日落。金色區段為白晝，藍灰色為黑夜。</li>
         <li>重設鍵回到本輪播放起點。「重設全部」會還原所有分頁。</li>
       </ul>
@@ -1915,14 +1898,16 @@ function setOrbitDate(pg,day){
 function seasonStart(){return civilStart(yearInfo(skyNow()).y,6,21)+.5}
 function solarOffset(pg){return (pg.lon-120)/15}
 function clampCivil(t){return clamp(t,0,SKY_DAYS-1/86400)}
-/* 「一年」：公轉連續走（pg.orb，和日期飛行同一個欄位），自轉圈數從簡，30 天才轉一圈。
-   照實際圈數 1× 每秒要轉 15 圈，畫面更新率跟不上，只會看到閃爍。日期跟公轉走、時刻跟自轉走 */
-const YEAR_SPIN_DAYS = 30;
+/* 「一年」：和「一天」同樣是一天自轉一圈，只是快 20 倍（1× 每秒 5 天）。2× 每秒 10 圈，30 fps 的裝置每格轉 120°；
+   再快就會超過半圈，看起來像倒轉。pg.orb 讓公轉在一天之內也連續走，不必等跨日才跳一格 */
+const YEAR_SPEEDUP = 20;
+// 播放「一年」時日夜每秒交替 5 次以上，天空底色跟著變會大片閃爍，所以固定成白天的顏色
+function yearRunning(pg){return running&&!!pg.annual}
 function updateSeason(dt,rate,pg){
  if(pg.annual){
-   const days=dt*rate*yearInfo(pg.T).size/6, clock=wrap(pg.T+days/YEAR_SPIN_DAYS,1);
+   const days=dt*rate*YEAR_SPEEDUP;
    pg.orb=(pg.orb??Math.floor(pg.T))+days;
-   pg.T=clampCivil(Math.floor(pg.orb)+clock);
+   pg.T=clampCivil(pg.T+days);
  }else pg.T=clampCivil(pg.T+dt*rate);
  return pg.T>=SKY_DAYS-1/86400;
 }
@@ -2888,7 +2873,7 @@ function seasonsSky(pg, m, L){
   if (!ready(L)) return;
   const ctx = beginVB(L, 460, 320, null);
   const phi = m.phi, dec = m.dec;
-  const q = sunENU(phi, dec, m.Hobs), alt = Math.asin(clamp(q.u, -1, 1)) / D2R, sc = skyCol(alt), light = sc.f > 0.5;
+  const q = sunENU(phi, dec, m.Hobs), alt = Math.asin(clamp(q.u, -1, 1)) / D2R, sc = skyCol(yearRunning(pg) ? 90 : alt), light = sc.f > 0.5;
   const ink = light ? '#1C2433' : '#E6ECF5', pathC = light ? '#1E57B0' : '#8DB9E6';
   ctx.fillStyle = sc.c; ctx.strokeStyle = 'rgba(138,147,161,.6)'; ctx.lineWidth = 1;
   const dome = new Path2D('M40,225 A190,190 0 0 1 420,225 A190,49.2 0 0 1 40,225 Z');
@@ -9496,9 +9481,6 @@ const sky = (() => {
     const pg=page();
     stopSensor();pause();pg.T=clamp(T,0,SKY_DAYS-1/86400);pg.startT=null;syncClock();draw();
   }
-  $('skyPrev').onclick=()=>setTime(page().T-1);
-  $('skyNext').onclick=()=>setTime(page().T+1);
-  $('skyNight').onclick=()=>setTime(Math.floor(page().T)+20/24);
   $('skyNow').onclick=()=>setTime(skyNow());
   function setLatitude(lat){
     Object.assign(page(),{lat,lon:120,located:false});
@@ -10157,7 +10139,7 @@ function flyCivil(T1){
 }
 // 飛行途中改用其他時間控制項：先抵達目的日，再套用新的操作
 for (const type of ['pointerdown', 'keydown', 'input', 'change', 'click']) document.addEventListener(type, e => {
-  if (flight && e.target.closest?.('.drawer,.sky-part,[id$="Noon"],[id$="Night"],#moonBand,#tideCurve,#moonFg,#tideFg')) flight.land();
+  if (flight && e.target.closest?.('.drawer,.sky-part,#moonBand,#tideCurve,#moonFg,#tideFg')) flight.land();
 }, true);
 function loop(ts){
   if (!running) return;
@@ -10182,8 +10164,10 @@ function play(){
 }
 function pause(){
   flight?.land();
+  const year = yearRunning(state.pages[state.screen]);
   delete state.pages[0].orb;   // 「一年」播放中的連續公轉位置，停下後回到以日期為準
   running = false; cancelAnimationFrame(rafId);
+  if (year) renderActive();    // 播放中的天空固定白天色，停下要換回當下的日夜
   document.querySelector('#btnPlay i').className = 'fa-solid fa-play';
   $('btnPlay').setAttribute('aria-label', '播放');
 }
@@ -10468,7 +10452,10 @@ const seasonControls=(()=>{
         },420);
       };
       b.onpointerup=b.onpointercancel=b.onlostpointercapture=stop;
-      b.onclick=e=>{if(!repeated||e.detail===0)editTime(i,delta,true);};
+      b.onclick=e=>{
+        if(repeated&&e.detail!==0)return;
+        if(i===2)flyCivil(page().T+delta);else editTime(i,delta,true);   // 換日要看得到公轉與自轉
+      };
       return b;
     }
     col.append(stepButton(1),input,stepButton(-1));$('skyParts').append(col);
@@ -10502,9 +10489,6 @@ const seasonControls=(()=>{
     const pg=page();
     pause();pg.T=clamp(T,0,SKY_DAYS-1/86400);pg.startT=null;syncClock();draw();
   }
-  $('skyPrev').onclick=()=>flyCivil(restT(page())-1);
-  $('skyNext').onclick=()=>flyCivil(restT(page())+1);
-  $('skyNight').onclick=()=>setTime(Math.floor(page().T)+20/24);
   $('skyNow').onclick=()=>flyCivil(skyNow());
  function leave(){openCorner(null)}
  sync();
@@ -10535,8 +10519,6 @@ const tideUI=(()=>{
     draw();
   }
   function setDay(d){setTime(d+page().T%1)}
-  for(const [id,delta] of [['tiPrev',-1],['tiNext',1]])doc(id).onclick=()=>flyLunarDay(Math.floor(restT(page()))+delta,delta<0?'back':'');
-  for(const [id,h] of [['tiNoon',12],['tiNight',18]])doc(id).onclick=()=>setTime(Math.floor(page().T)+h/24);
    timeFields.forEach((field,i)=>{
     const col=document.createElement('div'),input=document.createElement('input');
     col.className='sky-part';
@@ -10570,7 +10552,10 @@ const tideUI=(()=>{
         },420);
       };
       b.onpointerup=b.onpointercancel=b.onlostpointercapture=stop;
-      b.onclick=e=>{if(!repeated||e.detail===0)editTime(i,delta,true);};
+      b.onclick=e=>{
+        if(repeated&&e.detail!==0)return;
+        if(i===0)flyLunarDay(Math.floor(page().T)+delta,delta<0?'back':'');else editTime(i,delta,true);   // 換日要看得到公轉與自轉
+      };
       return b;
     }
     col.append(stepButton(1),input,stepButton(-1));$('skyParts').append(col);
@@ -10746,8 +10731,6 @@ const timeFields=['農曆日','時','分','秒'],partInputs=[];
     draw();
   }
   function setDay(d){setTime(d+page().T%1)}
-  for(const [id,delta] of [['lmPrev',-1],['lmNext',1]])doc(id).onclick=()=>flyLunarDay(Math.floor(restT(page()))+delta,delta<0?'back':'');
-  for(const [id,h] of [['lmNoon',12],['lmNight',18]])doc(id).onclick=()=>setTime(Math.floor(page().T)+h/24);
   const switches=[...document.querySelectorAll('#screen1 [data-lunar]')];
   function toggle(key,on){page()[key]=on;closeSheets();draw()}
   switches.forEach(btn=>btn.onclick=()=>toggle(btn.dataset.lunar,!page()[btn.dataset.lunar]));
@@ -10843,7 +10826,10 @@ const timeFields=['農曆日','時','分','秒'],partInputs=[];
         },420);
       };
       b.onpointerup=b.onpointercancel=b.onlostpointercapture=stop;
-      b.onclick=e=>{if(!repeated||e.detail===0)editTime(i,delta,true);};
+      b.onclick=e=>{
+        if(repeated&&e.detail!==0)return;
+        if(i===0)flyLunarDay(Math.floor(page().T)+delta,delta<0?'back':'');else editTime(i,delta,true);   // 換日要看得到公轉與自轉
+      };
       return b;
     }
     col.append(stepButton(1),input,stepButton(-1));$('skyParts').append(col);
@@ -11063,7 +11049,7 @@ function details(m){
   setCanvas(SEA.sky);
   seasonsSky(pg,m,SEA.sky);
   const q=sunENU(m.phi,m.dec,m.Hobs),a=Math.asin(clamp(q.u,-1,1))/D2R;
-  text($('skyNote'),a<-.001?'太陽在地平線下':'此刻仰角 '+Math.max(0,a).toFixed(1)+'°');
+  text($('skyNote'),yearRunning(pg)?'':a<-.001?'太陽在地平線下':'此刻仰角 '+Math.max(0,a).toFixed(1)+'°');
  }
 }
 const elm=id=>document.getElementById(id);

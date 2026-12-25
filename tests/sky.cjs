@@ -99,7 +99,7 @@ const { chromium } = require('playwright');
       assert.equal((await stateOfSky())[k],!old);
     }
     await setParts(2024,2,28,23,59,59);
-    await p.click('#skyNext');
+    await p.click('#screen4 [aria-label="增加一日"]');
     assert.match(await lookup('skyStamp'),/^2024\/02\/29/);
     await p.click('#screen4 [aria-label="增加一秒"]');
     assert.match(await lookup('skyStamp'),/^2024\/03\/01.*00:00:00/);
