@@ -95,8 +95,22 @@ const shots = process.argv[2];
         await p.close();
       }
     },
+    // iPad 10.9 吋扣掉 Safari 網址列與分頁列；觀察視窗全開再開時間視窗，公轉圖仍要看得清楚
+    async 平板視窗全開時公轉圖夠大(){
+      for(const [w,h] of [[1180,714],[820,1074]]){
+        const p=await open(w,h,0);
+        for(let i=0;i<2;i++)await p.locator('#screen0 [role=switch]').nth(i).click();
+        await p.click('#ssClockBtn');await p.waitForTimeout(1500);
+        const wide=await p.evaluate(()=>{
+          const q=[...document.getElementById('seasonHost').shadowRoot.querySelectorAll('.badge')].map(e=>e.getBoundingClientRect());
+          return Math.max(...q.map(r=>r.right))-Math.min(...q.map(r=>r.left));
+        });
+        if(shots)await p.screenshot({path:`${shots}/play-full-${w}.png`});
+        assert(wide>300,w+' 寬只有 '+wide);await p.close();
+      }
+    },
     async 時間視窗只留標題列與數字(){
-      for(const [w,h] of [[1366,768],[1080,736],[744,1059],[375,812],[375,667]])for(const [screen,id] of [[4,'sky'],[0,'ss'],[1,'lm'],[3,'ti']]){
+      for(const [w,h] of [[1366,768],[1180,714],[820,1074],[1080,736],[375,812],[375,667]])for(const [screen,id] of [[4,'sky'],[0,'ss'],[1,'lm'],[3,'ti']]){
         const p=await open(w,h,screen),at=w+'×'+h+' '+id;
         await p.click(`#${id}ClockBtn`);await p.waitForTimeout(600);
         const r=await p.evaluate(id=>{
@@ -194,7 +208,8 @@ await p.isVisible('#eclObserver'),false);
       await p.click('#yearSwitch button:first-child');assert(await p.locator('.tl-mark').count()>=3);
       // 月相的「一月」維持每天同一時刻
       await p.click('.navtab[data-screen="1"]');await p.click('#yearSwitch button:last-child');
-      const T=await p.evaluate(()=>state.pages[1].T);await p.click('#btnPlay');await p.waitForTimeout(1700);await p.click('#btnPlay');
+      const T=await p.evaluate(()=>state.pages[1].T);await p.click('#btnPlay');
+      await p.waitForFunction(T=>state.pages[1].T!==T,T,{timeout:15000});await p.click('#btnPlay');   // 電腦忙時換日會變慢，等到真的換日
       const T2=await p.evaluate(()=>state.pages[1].T);assert(T2>T&&Number.isInteger(Math.round((T2-T)*1e6)/1e6));
     },
   };

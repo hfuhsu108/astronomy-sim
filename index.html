@@ -1858,7 +1858,7 @@ return new kd(this.curr.time,a,b)};$jscomp.global.Object.defineProperties(H.prot
 <script>
 'use strict';
 /* ═══ 1. 常數 ═══ */
-const APP_VERSION = 'v1.2.0';
+const APP_VERSION = 'v1.3.0';
 const APP_AUTHOR = '宏福';
 const FONT_STACK = 'system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif';
 const D2R = Math.PI / 180;
@@ -10949,7 +10949,9 @@ function viewArea(w,h){
  if(pop){
    const cross=site?pw-area.x:area.r-(w-pw);
    if(cross>0){
-     if(area.r-area.x-cross>=180&&(!stack||h-ph-area.y<340)){
+     // 直式：旁邊那條和視窗上方那塊，哪邊的公轉圖畫得比較大就用哪邊（算式同 geometry 的 R，文字留白取約略值）
+     const fit=(aw,ah)=>Math.min((aw/2-65)/1.155,(ah/2-45)/.648),side=area.r-area.x-cross;
+     if(side>=180&&(!stack||fit(side,area.b-area.y)>fit(area.r-area.x,h-ph-area.y))){
        if(site)area.x=pw;else area.r=w-pw;
      }else area.b=h-ph;
    }
